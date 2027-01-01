@@ -9,7 +9,7 @@ Building Data ontologies (BOT, BEO, OPM) and on the W3C PROV and SOSA ontologies
 replacing them.
 
 📖 **Documentation:** https://emphsd.github.io/cdom-ontology/ (English and French)
-⬇️ **Ontology (merged, Turtle):** https://emphsd.github.io/ccdom-ontology/cdom.ttl
+⬇️ **Ontology (merged, Turtle):** https://emphsd.github.io/cdom-ontology/cdom.ttl
 
 > Version 0.1 — draft. Terms may still change before a first stable release.
 
