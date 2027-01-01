@@ -8,8 +8,8 @@ changes over time, kept as a dated state with its provenance. It builds on the L
 Building Data ontologies (BOT, BEO, OPM) and on the W3C PROV and SOSA ontologies rather than
 replacing them.
 
-📖 **Documentation:** https://&lt;account&gt;.github.io/cdom/ (English and French)
-⬇️ **Ontology (merged, Turtle):** https://&lt;account&gt;.github.io/cdom/cdom.ttl
+📖 **Documentation:** https://emphsd.github.io/cdom/ (English and French)
+⬇️ **Ontology (merged, Turtle):** https://emphsd.github.io/cdom/cdom.ttl
 
 > Version 0.1 — draft. Terms may still change before a first stable release.
 
