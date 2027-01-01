@@ -129,7 +129,7 @@ Publics (EHTP, Casablanca). The repository contains the ontology only: no campus
 [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 You may reuse and adapt the ontology, including commercially, provided you credit it.
 
-## Citation
+## Author
 
 > Y.L (2027). *cdom — Campus Domain Ontology* (version 0.1).
 > https://emphsd.github.io/cdom/
