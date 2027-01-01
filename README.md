@@ -8,8 +8,8 @@ changes over time, kept as a dated state with its provenance. It builds on the L
 Building Data ontologies (BOT, BEO, OPM) and on the W3C PROV and SOSA ontologies rather than
 replacing them.
 
-📖 **Documentation:** https://emphsd.github.io/cdom/ (English and French)
-⬇️ **Ontology (merged, Turtle):** https://emphsd.github.io/cdom/cdom.ttl
+📖 **Documentation:** https://emphsd.github.io/cdom-ontology/ (English and French)
+⬇️ **Ontology (merged, Turtle):** https://emphsd.github.io/ccdom-ontology/cdom.ttl
 
 > Version 0.1 — draft. Terms may still change before a first stable release.
 
@@ -132,4 +132,4 @@ You may reuse and adapt the ontology, including commercially, provided you credi
 ## Author
 
 > Y.L (2027). *cdom — Campus Domain Ontology* (version 0.1).
-> https://emphsd.github.io/cdom/
+> https://emphsd.github.io/cdom-ontology/
