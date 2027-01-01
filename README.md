@@ -104,7 +104,7 @@ ex:area-2 a opm:PropertyState , opm:CurrentPropertyState ;
 *The area of B12 on 1 June 2025* is the state whose valid time holds then (42 m²);
 *what the twin knew on 1 December 2025* is read with the record time (still 42 m²).
 
-## Building the documentation
+<!-- ## Building the documentation
 
 The documentation is generated with [Widoco](https://github.com/dgarijo/Widoco) and
 published on GitHub Pages by `.github/workflows/docs.yml` on every push to `main`.
@@ -117,13 +117,12 @@ cd docs
 make_docs.bat            :: needs Java and the Widoco jar in docs\
 ```
 
-Then open `docs\site\index-en.html`.
+Then open `docs\site\index-en.html`. -->
 
 ## Context
 
 cdom was developed for the digital twin of the campus of the École Hassania des Travaux
-Publics (EHTP, Casablanca), as part of an end-of-studies project in the EHTP / Géodata Paris
-double degree. The repository contains the ontology only: no campus data is published here.
+Publics (EHTP, Casablanca). The repository contains the ontology only: no campus data is published here.
 
 ## Licence
 
@@ -132,5 +131,5 @@ You may reuse and adapt the ontology, including commercially, provided you credi
 
 ## Citation
 
-> Lefriyekh, Y. (2027). *cdom — Campus Domain Ontology* (version 0.1).
-> https://&lt;account&gt;.github.io/cdom/
+> Y.L (2027). *cdom — Campus Domain Ontology* (version 0.1).
+> https://emphsd.github.io/cdom/
