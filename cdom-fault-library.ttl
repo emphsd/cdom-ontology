@@ -1,0 +1,116 @@
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix fm:     <https://digital_twin.org/campusDomain/failure#> .
+@prefix quantitykind: <http://qudt.org/vocab/quantitykind/> .
+@prefix bot:    <https://w3id.org/bot#> .
+
+# cdom 0.7.2 (0.7.0 + a machine left running, an unknown heat source) - a first library of failure modes (reference data, load into the schema
+# graph with the module): the cases of the thermal study of a lab and its neighbour room.
+# The weights and time scales are a starting point to tune on the simulations.
+
+<https://digital_twin.org/campusDomain/failure>
+    a owl:Ontology ;
+    dct:title "Campus Domain Ontology (cdom) - library of failure modes"@en ;
+    dct:creator "Y.L" ;
+    owl:versionInfo "0.7.2" ;
+    owl:imports <https://digital_twin.org/campusDomain/fault> .
+
+# --- process: a cooling unit stops cooling ----------------------------------------
+fm:CoolingLoss
+    a cdom:FailureMode ;
+    rdfs:label "Loss of cooling"@en , "Perte de refroidissement"@fr ;
+    rdfs:comment "The unit runs no more or no longer cools: its zone warms, its neighbours a little later."@en ;
+    cdom:failureOf cdom:ThermalMachine ;
+    cdom:faultCategory "process" ;
+    cdom:hasSymptom
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Power ; cdom:symptomScope "self" ;
+          cdom:symptomPattern "step-down" ; cdom:symptomTimeScale "PT5M"^^xsd:duration ; cdom:symptomWeight 0.4 ] ,
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "zone" ;
+          cdom:symptomPattern "drift-up" ; cdom:symptomTimeScale "PT1H"^^xsd:duration ; cdom:symptomWeight 0.45 ] ,
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "neighbour" ;
+          cdom:symptomPattern "drift-up" ; cdom:symptomTimeScale "PT3H"^^xsd:duration ; cdom:symptomWeight 0.15 ] .
+
+# --- process: a machine gives off more heat than usual -----------------------------
+fm:MachineOverload
+    a cdom:FailureMode ;
+    rdfs:label "Machine overload"@en , "Surcharge de machine"@fr ;
+    rdfs:comment "The machine draws more power than its usual cycle: more heat in its zone."@en ;
+    cdom:failureOf cdom:Machine ;
+    cdom:faultCategory "process" ;
+    cdom:hasSymptom
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Power ; cdom:symptomScope "self" ;
+          cdom:symptomPattern "step-up" ; cdom:symptomTimeScale "PT5M"^^xsd:duration ; cdom:symptomWeight 0.6 ] ,
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "zone" ;
+          cdom:symptomPattern "drift-up" ; cdom:symptomTimeScale "PT2H"^^xsd:duration ; cdom:symptomWeight 0.3 ] ,
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "neighbour" ;
+          cdom:symptomPattern "drift-up" ; cdom:symptomTimeScale "PT4H"^^xsd:duration ; cdom:symptomWeight 0.1 ] .
+
+# --- interface: a door left open between two zones at different temperatures ------
+fm:DoorLeftOpen
+    a cdom:FailureMode ;
+    rdfs:label "Door left open"@en , "Porte restée ouverte"@fr ;
+    rdfs:comment "The two zones the door separates exchange much more heat: their temperatures converge."@en ;
+    cdom:failureOf cdom:ZoneInterface ;
+    cdom:faultCategory "interface" ;
+    cdom:hasSymptom
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "zone" ;
+          cdom:symptomPattern "converge" ; cdom:symptomTimeScale "PT30M"^^xsd:duration ; cdom:symptomWeight 1.0 ] .
+
+# --- sensor: a temperature data point drifts --------------------------------------
+fm:SensorDrift
+    a cdom:FailureMode ;
+    rdfs:label "Sensor drift"@en , "Dérive de capteur"@fr ;
+    rdfs:comment "The reading drifts while the room does not: its zone's other points and its neighbours stay normal."@en ;
+    cdom:failureOf cdom:SensorMeasurement ;
+    cdom:faultCategory "sensor" ;
+    cdom:hasSymptom
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "point" ;
+          cdom:symptomPattern "drift" ; cdom:symptomTimeScale "PT6H"^^xsd:duration ; cdom:symptomWeight 0.5 ] ,
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "zone" ;
+          cdom:symptomExpectation "absent" ; cdom:symptomWeight 0.25 ] ,
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "neighbour" ;
+          cdom:symptomExpectation "absent" ; cdom:symptomWeight 0.25 ] .
+
+# --- sensor: a data point stops changing -------------------------------------------
+fm:SensorStuck
+    a cdom:FailureMode ;
+    rdfs:label "Stuck sensor"@en , "Capteur figé"@fr ;
+    cdom:failureOf cdom:SensorMeasurement ;
+    cdom:faultCategory "sensor" ;
+    cdom:hasSymptom
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "point" ;
+          cdom:symptomPattern "stuck" ; cdom:symptomTimeScale "PT1H"^^xsd:duration ; cdom:symptomWeight 1.0 ] .
+
+# --- control: a machine left running outside its hours ------------------------------
+fm:MachineLeftOn
+    a cdom:FailureMode ;
+    rdfs:label "Machine left running"@en , "Machine restée en marche"@fr ;
+    rdfs:comment "The machine runs outside its operating hours (a test left on overnight): its power is there when it should not be, its zone warms."@en ;
+    cdom:failureOf cdom:Machine ;
+    cdom:faultCategory "control" ;
+    cdom:hasSymptom
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Power ; cdom:symptomScope "self" ;
+          cdom:symptomPattern "step-up" ; cdom:symptomTimeScale "PT5M"^^xsd:duration ; cdom:symptomWeight 0.6 ] ,
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "zone" ;
+          cdom:symptomPattern "drift-up" ; cdom:symptomTimeScale "PT2H"^^xsd:duration ; cdom:symptomWeight 0.3 ] ,
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "neighbour" ;
+          cdom:symptomPattern "drift-up" ; cdom:symptomTimeScale "PT4H"^^xsd:duration ; cdom:symptomWeight 0.1 ] .
+
+# --- process: heat in a zone that nothing the twin knows explains ---------------------
+fm:UnknownHeatSource
+    a cdom:FailureMode ;
+    rdfs:label "Unknown heat source"@en , "Source de chaleur inconnue"@fr ;
+    rdfs:comment "The zone gets heat no known machine, occupant or the weather accounts for (equipment not in the twin, sun through a door left open to the outside): it warms and its units work harder."@en ;
+    cdom:failureOf bot:Zone ;
+    cdom:faultCategory "process" ;
+    cdom:hasSymptom
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "zone" ;
+          cdom:symptomPattern "drift-up" ; cdom:symptomTimeScale "PT1H"^^xsd:duration ; cdom:symptomWeight 0.6 ] ,
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Power ; cdom:symptomScope "zone" ;
+          cdom:symptomPattern "step-up" ; cdom:symptomTimeScale "PT30M"^^xsd:duration ; cdom:symptomWeight 0.3 ] ,
+        [ a cdom:Symptom ; cdom:symptomQuantityKind quantitykind:Temperature ; cdom:symptomScope "neighbour" ;
+          cdom:symptomPattern "drift-up" ; cdom:symptomTimeScale "PT3H"^^xsd:duration ; cdom:symptomWeight 0.1 ] .

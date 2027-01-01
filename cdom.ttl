@@ -1,0 +1,2554 @@
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix schema: <http://schema.org/> .
+
+@prefix opm:    <https://w3id.org/opm#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix beo:    <https://pi.pauwel.be/voc/buildingelement#> .
+@prefix sosa:   <http://www.w3.org/ns/sosa/> .
+@prefix qudt:   <http://qudt.org/schema/qudt/> .
+
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix quantitykind: <http://qudt.org/vocab/quantitykind/> .
+
+
+
+
+<https://digital_twin.org/campusDomain#>
+    a owl:Ontology ;
+    dct:title "Campus Domain Ontology (cdom)"@en ;
+    dct:creator "Y.L" ;
+    owl:versionInfo "0.6.0" ;
+    owl:priorVersion "0.5.1" ;
+    dct:description """Business-level ontology for a campus digital twin. It extends
+        BOT (topology), BEO (building element types), SOSA (sensors and actuators),
+        OPM (versioned property states) and PROV (provenance) with campus property
+        kinds, a versioned element-location model and query-pattern annotations
+        used by the KGQA layer.
+
+        Modelling principles:
+        - Every value that can change over time is an opm:PropertyState reached via
+          an opm:Property (TWO_HOP), never a direct literal on the component.
+        - Zone topology (bot:hasStorey, bot:hasSpace, bot:containsZone) stays in BOT.
+        - Element location (containment in a zone, hosting by another element) is a
+          versioned cdom:HostingLocation state: containment in a zone, hosting by
+          another element, or being part of an assembly. bot:containsElement,
+          bot:hostsElement and bot:hasSubElement are NOT used in instance data.
+        - Two clocks (0.6.0). Valid time says when a fact holds on the campus
+          (cdom:validFrom, cdom:validUntil); record time says when the twin recorded or
+          superseded it (prov:generatedAtTime, prov:invalidatedAtTime). When a valid
+          time is absent it equals the record time, so data written before 0.6.0 and
+          every edit made "now" need nothing more. They differ for backdated entries,
+          planned (future) values and corrections.
+        - A state is superseded in the record when a newer state replaces it
+          (prov:invalidatedAtTime, prov:wasRevisionOf); it stops holding on the campus
+          at its valid end. A correction (prov:wasInvalidatedBy a cdom:Correction)
+          retracts a state: it is no longer believed for any time.
+        - The current state of a property, opm:CurrentPropertyState, is the state that
+          holds now as recorded now: not retracted, valid at the present moment. A
+          planned state becomes current when its valid time begins; until then it is a
+          state of the property like any other, and the current one ends at its start.
+        - Access levels are set on opm:Property instances (cdom:typeOfInformation),
+          with a default per property kind (cdom:defaultAccessLevel).
+        - Monitoring (0.3.0): a measurement is a data point of any element (a sensor,
+          or a machine's own controller). Where a sensor is (its location) and what
+          a measurement watches (cdom:monitors, in a versioned cdom:MonitoringState)
+          are separate. Normal operating limits come from an operating profile
+          (reference data, e.g. ISO 20816-3) and can be overridden per measurement
+          by a versioned cdom:OperatingRangeState.
+        - Geometry (0.3.1): coordinates are never in the graph. A geometry state
+          points to the IFC tileset (tile) or to a PostGIS row
+          (urn:campus-gis:<point|line|polygon|placement>:<id>@<version>) and says
+          its role (cdom:geometryRole) and kind (cdom:geometryKind); a component has
+          at most one current geometry per role.
+        - Where a class may be added (0.3.1): cdom:allowedIn annotations in
+          cdom_forms.ttl, read by the API's rules engine and the editor.
+        - Property catalogue (0.4.0): the property kinds converted from IFC property
+          sets (dimensions, safety, construction, accessibility, occupancy…) are
+          generated from property_catalogue.yaml into the marked block of this file.
+          Each kind says its unit (cdom:defaultUnit), quantity kind, allowed values
+          (cdom:valueScheme, SKOS concepts in cdom-vocab.ttl) and the IFC properties it
+          comes from (cdom:sourceIfcProperty); the converter mapping is generated from
+          the same file. cdom:HasManufacturerProperty is retired: cdom:Manufacturer is a
+          technical property (cdom:HasTechnicalProperty).
+        - Outdoor equipment and other sources (0.4.0): street lights
+          (cdom:StreetLight) and access barriers (cdom:AccessBarrier), imported from
+          GIS layers rather than IFC. The zones an element serves are a versioned
+          cdom:ServiceArea state (cdom:serves and its sub-properties
+          cdom:illuminates, cdom:controlsAccessTo). Two kinds are specific to them
+          (cdom:LampType, cdom:AccessMode); others are reused (cdom:Height,
+          cdom:OperationalStatus…) and say so with cdom:appliesToCampusClass, the
+          counterpart of cdom:appliesToIfcClass for classes that do not come from IFC.
+          Any other attribute of a source is kept as cdom:SourceProperty
+          (cdom:IfcProperty for IFC), named by its source field, and can be promoted to
+          a kind in the property catalogue when it needs synonyms, a unit or validation.
+        - Reality data (0.4.1): a laser scan or a Gaussian splat of a zone or an element
+          is one more geometry of it, next to the IFC tile: role "as_built" (kind
+          "pointcloud": measured, reliable for dimensions) or "appearance" (kind
+          "splat": photorealistic, approximate, never used for measurement). These
+          terms are defined for data to come; the app does not produce them yet. A 360°
+          panorama is not a geometry of the campus but a record of it
+          (cdom:Panorama360, module cdom-capture.ttl): taken in a zone, showing zones
+          and elements, with its file and camera pose kept in the spatial database.
+        - Metadata (0.5.0, module cdom-meta.ttl): the graph describes the project and
+          the datasets the twin is built from (georeferences, terrain model, reference
+          footprints, source models, tilesets, series): their coverage, coordinate
+          reference system, accuracy, lineage and the version in force. The content stays
+          in the reference and data layers, reached through cdom:hasArtefact. A project is
+          a scope over zones (cdom:hasScope); components belong to it by derivation, never
+          by a stored link. The terrain model of a zone is one more geometry of it: role
+          "terrain", kind "raster"."""@en ;
+    owl:imports
+        <https://w3id.org/bot> ,
+        <http://www.w3.org/ns/sosa/> ,
+        <https://pi.pauwel.be/voc/buildingelement#> ,
+        <https://w3id.org/opm#> ,
+        <http://www.w3.org/ns/prov#> ,
+        <http://qudt.org/schema/qudt/> .
+
+
+
+cdom:categoryLink
+    a owl:AnnotationProperty ;
+    rdfs:label "category link"@en , "lien de catégorie"@fr ;
+    rdfs:comment """Links a property kind (a subclass of opm:Property) to the link
+        predicate that attaches it to a component. Used by the KGQA layer to turn a
+        recognised property kind into the predicate of a query."""@en .
+
+cdom:statePattern
+    a owl:AnnotationProperty ;
+    rdfs:label "state pattern"@en , "motif d'accès"@fr ;
+    rdfs:comment """Links a link predicate to the cdom:QueryPattern that describes
+        the path from a component to the value it carries."""@en ;
+    rdfs:range cdom:QueryPattern .
+
+cdom:pathTemplate
+    a owl:AnnotationProperty ;
+    rdfs:label "path template"@en , "gabarit de chemin"@fr ;
+    rdfs:comment """A SPARQL graph-pattern fragment for a query pattern. Placeholders:
+        ?subject (the component), <LINK> (link predicate), <KIND> (property kind
+        class), <ATTRIBUTE> (attribute-state predicate), ?state, ?value, ?target."""@en .
+
+cdom:valueDatatype
+    a owl:AnnotationProperty ;
+    rdfs:label "value datatype"@en , "type de valeur"@fr ;
+    rdfs:comment """The expected datatype (or, for entity-valued kinds, the expected
+        class) of schema:value on the states of a property kind. Documentation for
+        humans and the KGQA layer; enforced by the SHACL shapes."""@en .
+
+
+
+cdom:QueryPattern
+    a owl:Class ;
+    rdfs:label "Query pattern"@en , "Motif de requête"@fr ;
+    rdfs:comment """A reusable graph path from a digital twin component to a value.
+        Every link predicate is annotated with exactly one query pattern so that a
+        query can be generated from (component, property kind) alone. Pattern
+        paths are appended after any BOT zone hops (site → building → storey →
+        space)."""@en .
+
+cdom:TwoHop
+    a owl:NamedIndividual , cdom:QueryPattern ;
+    rdfs:label "TWO_HOP"@en ;
+    rdfs:comment """Component → link predicate → opm:Property (typed with a property
+        kind) → opm:hasPropertyState → opm:PropertyState → schema:value → literal.
+        The opm:Property node is the stable anchor; its states change over time.
+        Used for all literal-valued campus properties."""@en ;
+    cdom:pathTemplate """?subject <LINK> ?property .
+?property a <KIND> ; opm:hasPropertyState ?state .
+?state a opm:CurrentPropertyState ; schema:value ?value .""" .
+
+cdom:TwoHopEntity
+    a owl:NamedIndividual , cdom:QueryPattern ;
+    rdfs:label "TWO_HOP_ENTITY"@en ;
+    rdfs:comment """Same path as TWO_HOP, but the state points to a resource through
+        a sub-property of cdom:hasEntityValue instead of carrying a literal. Used
+        for element location (zones, host elements)."""@en ;
+    cdom:pathTemplate """?subject <LINK> ?property .
+?property a <KIND> ; opm:hasPropertyState ?state .
+?state a opm:CurrentPropertyState ; cdom:hasEntityValue ?target .""" .
+
+cdom:TwoHopAttribute
+    a owl:NamedIndividual , cdom:QueryPattern ;
+    rdfs:label "TWO_HOP_ATTRIBUTE"@en ;
+    rdfs:comment """Element → cdom:HasMeasurementProperty → cdom:SensorMeasurement →
+        attribute-state predicate (activity, unit, sampling interval, time series,
+        monitoring, operating range) → opm:PropertyState → schema:value (or an
+        entity value: cdom:hasUnitValue for the unit, cdom:monitors for the
+        monitored component; thresholds for the operating range).
+        The measurement is itself the opm:Property; each attribute is a separate
+        chain of states."""@en ;
+    cdom:pathTemplate """?subject cdom:HasMeasurementProperty ?measurement .
+?measurement cdom:DescribesAMeasurement ?quantityKind ; <ATTRIBUTE> ?state .
+?state a opm:CurrentPropertyState ; schema:value ?value .""" .
+
+cdom:DirectDatatype
+    a owl:NamedIndividual , cdom:QueryPattern ;
+    rdfs:label "DATATYPE"@en ;
+    rdfs:comment """Component → datatype property → literal. Not versioned and cannot
+        carry an access level, so no current cdom predicate uses it; kept for
+        imported datatype properties."""@en ;
+    cdom:pathTemplate "?subject <LINK> ?value ." .
+
+
+
+
+cdom:DigitalTwinComponent
+    a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Digital twin component"@en , "Composant du jumeau numérique"@fr ;
+    rdfs:comment """Any entity whose information is managed in the campus digital
+        twin: zones, building elements, sensors, actuators and furniture. As a
+        prov:Entity, a component has a lifecycle: it is generated
+        (prov:generatedAtTime), may be invalidated when it is demolished or removed
+        (prov:invalidatedAtTime, cdom:ReasonOfInvalidation), and may be replaced by
+        a new component (prov:wasRevisionOf). Its existence on the campus is a valid
+        time like a state's (cdom:validFrom built or installed, cdom:validUntil
+        demolished or removed), by default the record times. A component that becomes
+        another (a room split in two, a machine replaced) is a new component, never
+        the same IRI with a new identity."""@en .
+
+bot:Zone             rdfs:subClassOf cdom:DigitalTwinComponent .
+bot:Element          rdfs:subClassOf cdom:DigitalTwinComponent .
+beo:BuildingElement  rdfs:subClassOf bot:Element .
+beo:ElementComponent rdfs:subClassOf bot:Element .
+beo:TransportElement rdfs:subClassOf bot:Element .
+
+# Sensors and actuators are physical elements: they can be located and hosted.
+sosa:Sensor   rdfs:subClassOf bot:Element .
+sosa:Actuator rdfs:subClassOf bot:Element .
+
+opm:PropertyState rdfs:subClassOf prov:Entity .
+
+
+cdom:Hall
+    a owl:Class ;
+    rdfs:subClassOf bot:Space ;
+    rdfs:label "Hall"@en , "Hall"@fr ;
+    rdfs:comment """A space inside a building intended for circulation, gathering or
+        other shared activities (lobby, corridor, atrium)."""@en .
+
+cdom:Room
+    a owl:Class ;
+    rdfs:subClassOf bot:Space ;
+    rdfs:label "Room"@en , "Salle"@fr ;
+    rdfs:comment """An enclosed or functionally delimited space inside a building.
+        What the room is used for (classroom, office, laboratory…) is not a
+        subclass: it is a versioned cdom:SpecialUse property, because use changes
+        over time."""@en .
+
+cdom:Vegetation
+    a owl:Class ;
+    rdfs:subClassOf bot:Zone ;
+    rdfs:label "Vegetation area"@en , "Espace végétalisé"@fr ;
+    rdfs:comment """An outdoor zone of the campus covered by vegetation (lawn,
+        garden, tree group). Modelled as a bot:Zone rather than a bot:Space
+        because it is not part of a building."""@en .
+
+cdom:ParkingArea
+    a owl:Class ;
+    rdfs:subClassOf bot:Zone ;
+    rdfs:label "Parking area"@en , "Parking"@fr ;
+    rdfs:comment """An outdoor area of the campus for parking vehicles. A bot:Zone, not a
+        bot:Space: it is not part of a building. Drawn by editors as an outline outside
+        the building footprints."""@en .
+
+cdom:SportsField
+    a owl:Class ;
+    rdfs:subClassOf bot:Zone ;
+    rdfs:label "Sports field"@en , "Terrain sportif"@fr ;
+    rdfs:comment """An outdoor zone of the campus designated for sports and
+        athletic activities (football pitch, basketball court, running track).
+        Modelled as a bot:Zone rather than a bot:Space because it is not part
+        of a building."""@en .
+    
+
+cdom:ZoneInterface
+    a owl:Class ;
+    rdfs:subClassOf bot:Interface , cdom:DigitalTwinComponent ;
+    rdfs:label "Zone interface"@en , "Interface entre zones"@fr ;
+    skos:altLabel "space boundary"@en , "shared boundary"@en , "limite de pièce"@fr , "paroi commune"@fr ;
+    rdfs:comment """The contact between two zones through one separating element (a wall
+        between two rooms, a slab between two storeys, a door between a room and a
+        corridor), or between a zone and the outside (a facade). Linked to the zones
+        and the separating element with bot:interfaceOf. Its IRI is derived from the
+        GlobalIds of the zones and of the element, so it is stable across
+        conversions and has a lifecycle like any component (it ends when the zones
+        stop touching through that element). Computed from IfcRelSpaceBoundary and,
+        when available, from exact geometric checks."""@en .
+
+
+
+
+cdom:HVACElement
+    a owl:Class ;
+    rdfs:subClassOf bot:Element ;
+    rdfs:label "HVAC element"@en , "Élément CVC"@fr ;
+    rdfs:comment """A physical element of a heating, ventilation or air-conditioning
+        system, such as an air handling unit, fan coil unit or ventilation
+        component."""@en .
+
+cdom:Furniture
+    a owl:Class ;
+    rdfs:subClassOf bot:Element ;
+    rdfs:label "Furniture"@en , "Mobilier"@fr ;
+    rdfs:comment """A movable or fixed furnishing element located in a campus space,
+        such as a desk, chair, cabinet, table or board."""@en .
+
+# -----------------------------------------------------------------------------
+# Outdoor equipment (0.4.0): street lighting and access control, from GIS layers
+# -----------------------------------------------------------------------------
+
+cdom:LightingEquipment
+    a owl:Class ;
+    rdfs:subClassOf bot:Element ;
+    rdfs:label "Lighting equipment"@en , "Équipement d'éclairage"@fr ;
+    skos:altLabel "luminaire"@en , "light fitting"@en , "light fixture"@en , "luminaire"@fr ,
+        "appareil d'éclairage"@fr ;
+    rdfs:comment """A piece of equipment that produces light: a luminaire with its
+        lamp and, for outdoor lighting, the pole or bracket that carries it.
+        Close to IfcLightFixture."""@en .
+
+cdom:StreetLight
+    a owl:Class ;
+    rdfs:subClassOf cdom:LightingEquipment ;
+    rdfs:label "Street light"@en , "Lampadaire"@fr ;
+    skos:altLabel "street lamp"@en , "lamp post"@en , "lamppost"@en , "outdoor light"@en ,
+        "public lighting"@en , "candélabre"@fr , "réverbère"@fr , "éclairage public"@fr ,
+        "point lumineux"@fr ;
+    rdfs:comment """An outdoor light on a pole, an arm or a bollard that lights a road,
+        a path, a car park or a sports field: one light point. Geometry: a point
+        (role "location") at the foot of the pole, optionally a placed 3D model
+        (role "body") and the lit area (role "influence"). The zone it lights is
+        given by cdom:illuminates."""@en .
+
+cdom:AccessControlEquipment
+    a owl:Class ;
+    rdfs:subClassOf bot:Element ;
+    rdfs:label "Access control equipment"@en , "Équipement de contrôle d'accès"@fr ;
+    skos:altLabel "access control"@en , "contrôle d'accès"@fr ;
+    rdfs:comment """Equipment that lets people or vehicles into a zone or stops them:
+        barriers, gates, turnstiles, retractable bollards. A motor or reader it
+        carries can be modelled as its own element (a machine part, a sensor or
+        an actuator) linked to it."""@en .
+
+cdom:AccessBarrier
+    a owl:Class ;
+    rdfs:subClassOf cdom:AccessControlEquipment ;
+    rdfs:label "Access barrier"@en , "Barrière d'accès"@fr ;
+    skos:altLabel "boom barrier"@en , "barrier gate"@en , "automatic barrier"@en ,
+        "parking barrier"@en , "barrière levante"@fr , "barrière automatique"@fr ,
+        "barrière de parking"@fr ;
+    rdfs:comment """A barrier with a pivoting arm (boom) that opens and closes a
+        vehicle lane, usually at a campus entrance or a car park. Geometry: a
+        line (role "axis") from the post (first point) to the tip of the closed
+        arm (last point); a point (role "location") at the post when the arm is
+        not known; a placed 3D model (role "body"). The zone it lets vehicles
+        into is given by cdom:controlsAccessTo."""@en .
+
+# Zones an element serves (versioned, TWO_HOP_ENTITY like cdom:HostingLocation):
+#   ?e cdom:HasServiceAreaProperty ?p . ?p opm:hasPropertyState ?s .
+#   ?s a opm:CurrentPropertyState ; cdom:illuminates ?zone .
+
+cdom:HasServiceAreaProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has service area"@en , "a pour zone desservie"@fr ;
+    rdfs:comment """Relates an element to the zones it serves: the area a street light
+        illuminates, the zone a barrier controls access to. Versioned: moving a
+        light or re-assigning a barrier creates a new state, so the history of
+        what was served is kept."""@en ;
+    rdfs:domain bot:Element ;
+    rdfs:range cdom:ServiceArea ;
+    cdom:statePattern cdom:TwoHopEntity .
+
+cdom:ServiceArea
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Served zones"@en , "Zones desservies"@fr ;
+    skos:altLabel "zone served"@en , "served area"@en , "zone desservie"@fr ;
+    rdfs:comment """The zones an element serves; each state lists them with
+        cdom:illuminates, cdom:controlsAccessTo or, for any other service, cdom:serves."""@en ;
+    cdom:categoryLink cdom:HasServiceAreaProperty ;
+    cdom:valueDatatype bot:Zone ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:ServiceAreaState
+    a owl:Class ; rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Service area state"@en , "État de zone desservie"@fr ;
+    rdfs:comment "The zones an element serves during a period."@en .
+
+cdom:serves
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:hasEntityValue ;
+    rdfs:label "serves"@en , "dessert"@fr ;
+    rdfs:comment """A zone the element serves during this state. Use a sub-property
+        when one fits; query this one to get every served zone."""@en ;
+    rdfs:domain cdom:ServiceAreaState ;
+    rdfs:range bot:Zone .
+
+cdom:illuminates
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:serves ;
+    rdfs:label "illuminates"@en , "éclaire"@fr ;
+    skos:altLabel "lights"@en , "lit zone"@en , "zone éclairée"@fr ;
+    rdfs:comment "A zone a light illuminates during this state (a car park, a path, a sports field)."@en ;
+    rdfs:range bot:Zone .
+
+cdom:controlsAccessTo
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:serves ;
+    rdfs:label "controls access to"@en , "contrôle l'accès à"@fr ;
+    skos:altLabel "gives access to"@en , "donne accès à"@fr ;
+    rdfs:comment "A zone an access barrier lets vehicles or people into during this state (a car park, the campus)."@en ;
+    rdfs:range bot:Zone .
+
+
+
+
+cdom:HasRelativeDataProperty
+    a owl:ObjectProperty ;
+    rdfs:label "has associated property"@en , "a pour propriété"@fr ;
+    rdfs:comment """Top link predicate: relates a digital twin component to an
+        opm:Property describing one of its characteristics. All category link
+        predicates are sub-properties of it, so querying it returns every
+        property of a component."""@en ;
+    rdfs:domain cdom:DigitalTwinComponent ;
+    rdfs:range opm:Property ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:hasEntityValue
+    a owl:ObjectProperty ;
+    rdfs:label "has entity value"@en , "a pour valeur entité"@fr ;
+    rdfs:comment """Links a property state to a resource (IRI) when the state's value
+        is a reference to an entity rather than a literal. Deliberately has no
+        range: values can be digital twin components (zones, elements) or
+        external vocabulary terms (QUDT units). Always use one of the typed
+        sub-properties (cdom:isContainedIn, cdom:isHostedByElement,
+        cdom:isPartOfElement, cdom:hasUnitValue); query this parent to get any entity value."""@en ;
+    rdfs:domain opm:PropertyState .
+
+
+
+cdom:HasID
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has identifier"@en , "a pour identifiant"@fr ;
+    rdfs:comment """Relates a component to an identifier property (IFC GUID, campus
+        code or other domain-defined identifier)."""@en ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasSpecialUseProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has special use"@en , "a pour usage"@fr ;
+    rdfs:comment """Relates a component to its designated use (for a building:
+        administrative, dormitory, healthcare…; for a room: classroom, office,
+        kitchen…). Versioned, so a change of use keeps its history."""@en ;
+    # rdfs:range cdom:SpecialUse ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasMaintenanceProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has maintenance property"@en , "a pour propriété de maintenance"@fr ;
+    rdfs:comment """Relates a component to a property describing maintenance
+        requirements, maintenance history or maintenance status."""@en ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasEnergyBasedProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has energy property"@en , "a pour propriété énergétique"@fr ;
+    rdfs:comment """Relates a component to a property describing an energy-related
+        characteristic or operating parameter. Parent of the thermal, electrical
+        and fluid link predicates."""@en ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasThermalBasedProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasEnergyBasedProperty ;
+    rdfs:label "has thermal property"@en , "a pour propriété thermique"@fr ;
+    rdfs:comment """Relates a component to a property describing thermal energy or
+        thermal system parameters."""@en ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasElectricalBasedProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasEnergyBasedProperty ;
+    rdfs:label "has electrical property"@en , "a pour propriété électrique"@fr ;
+    rdfs:comment """Relates a component to a property describing electrical energy
+        or electrical system parameters."""@en ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasFluidBasedProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasEnergyBasedProperty ;
+    rdfs:label "has fluid property"@en , "a pour propriété fluide"@fr ;
+    rdfs:comment """Relates a component to a property describing fluid consumption,
+        flow rate or fluid system operation."""@en ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasOccupancyProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has occupancy property"@en , "a pour propriété d'occupation"@fr ;
+    rdfs:comment """Relates a component to a property describing occupancy level,
+        number of occupants or space utilisation."""@en ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasAccessibilityProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has accessibility property"@en , "a pour propriété d'accessibilité"@fr ;
+    rdfs:comment """Relates a component to a property describing accessibility
+        conditions and provisions for users with different needs."""@en ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasEnvironmentalProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has environmental property"@en , "a pour propriété environnementale"@fr ;
+    rdfs:comment """Relates a component to a property describing environmental
+        conditions or indicators, such as CO2 concentration, temperature or air
+        quality."""@en ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasGeometryRepresentation
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has geometry representation"@en , "a pour représentation géométrique"@fr ;
+    rdfs:comment """Relates a component to one or more geometry representations,
+        at different levels of detail or in different data formats."""@en ;
+    rdfs:range cdom:GeometryRepresentation ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasLocationProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has location"@en , "a pour emplacement"@fr ;
+    rdfs:comment """Relates a building element, sensor, actuator or furniture item to
+        its versioned location. Replaces bot:containsElement, bot:hostsElement and
+        bot:hasSubElement in instance data, so moving an element keeps its history. Zones have no
+        location property: their place in the hierarchy is given by BOT."""@en ;
+    rdfs:domain bot:Element ;
+    rdfs:range cdom:HostingLocation ;
+    cdom:statePattern cdom:TwoHopEntity .
+
+cdom:HasAdjacencyProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has adjacency"@en , "a pour adjacence"@fr ;
+    rdfs:comment """Relates a zone to its versioned list of adjacent zones. Versioned
+        counterpart of bot:adjacentZone (which is kept as the current shortcut)."""@en ;
+    rdfs:domain bot:Zone ;
+    rdfs:range cdom:ZoneAdjacency ;
+    cdom:statePattern cdom:TwoHopEntity .
+
+cdom:HasInterfaceDescription
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has interface description"@en , "a pour description d'interface"@fr ;
+    rdfs:comment """Relates a zone interface to what it is: the separating element,
+        internal or external, physical or virtual, whether people can pass."""@en ;
+    rdfs:domain cdom:ZoneInterface ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasInterfaceGeometry
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has interface geometry"@en , "a pour géométrie d'interface"@fr ;
+    rdfs:comment """Relates a zone interface to its measured geometry: shared area,
+        orientation (azimuth) and inclination (tilt)."""@en ;
+    rdfs:domain cdom:ZoneInterface ;
+    cdom:statePattern cdom:TwoHop .
+
+
+
+cdom:NumberOfVisitors
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Number of visitors"@en , "Nombre de visiteurs"@fr ;
+    skos:altLabel "visitor count"@en , "visitors"@en , "fréquentation"@fr , "visiteurs"@fr ;
+    rdfs:comment "Number of people who visited a zone over a period."@en ;
+    cdom:categoryLink cdom:HasOccupancyProperty ;
+    cdom:valueDatatype xsd:integer ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:ElectricalConsumption
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Electrical consumption"@en , "Consommation électrique"@fr ;
+    skos:altLabel "electricity"@en , "power consumption"@en , "électricité"@fr ;
+    rdfs:comment "Electrical energy consumed by a component over a period."@en ;
+    cdom:categoryLink cdom:HasElectricalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:WaterConsumption
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Water consumption"@en , "Consommation d'eau"@fr ;
+    skos:altLabel "water"@en , "eau"@fr ;
+    rdfs:comment "Volume of water consumed by a component over a period."@en ;
+    cdom:categoryLink cdom:HasFluidBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:ThermalEnergy
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Thermal energy"@en , "Énergie thermique"@fr ;
+    skos:altLabel "heating energy"@en , "chauffage"@fr ;
+    rdfs:comment "Thermal energy consumed or delivered by a component over a period."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:CO2Concentration
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "CO2 concentration"@en , "Concentration de CO2"@fr ;
+    skos:altLabel "CO2"@en , "carbon dioxide"@en , "dioxyde de carbone"@fr ;
+    rdfs:comment "Estimated or measured carbon dioxide concentration in a zone."@en ;
+    cdom:categoryLink cdom:HasEnvironmentalProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:IfcGuid
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "IFC GUID"@en , "GUID IFC"@fr ;
+    skos:altLabel "GUID"@en , "IFC ID"@en ;
+    rdfs:comment """The 22-character IFC GlobalId of the component. Used by the 3D
+        viewer to highlight the matching object."""@en ;
+    cdom:categoryLink cdom:HasID ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Only for admins" .
+
+cdom:CampusCode
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Campus code"@en , "Code campus"@fr ;
+    skos:altLabel "code"@en , "room number"@en , "numéro de salle"@fr ;
+    rdfs:comment "The identifier the campus uses for the component (room or building code)."@en ;
+    cdom:categoryLink cdom:HasID ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:SpecialUse
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Special use"@en , "Usage"@fr ;
+    skos:altLabel "use"@en , "function"@en , "fonction"@fr , "affectation"@fr ;
+    rdfs:comment """The designated use of a building or zone. Values are the canonical
+        strings of cdom:SpecialUseValues (cdom-vocab.ttl, skos:notation), checked by the
+        SHACL shapes."""@en ;
+    cdom:categoryLink cdom:HasSpecialUseProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:HostingLocation
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Location"@en , "Emplacement"@fr ;
+    skos:altLabel "position"@en , "where"@en , "localisation"@fr ;
+    rdfs:comment """The versioned location of an element: the zone that contains it,
+        the element that hosts it (a board on a wall, a sensor on a column) and/or
+        the assembly it is part of (a flight of a stair). Each change creates a new
+        cdom:HostingLocationState."""@en ;
+    cdom:categoryLink cdom:HasLocationProperty ;
+    cdom:valueDatatype cdom:DigitalTwinComponent ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:GeometryRepresentation
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Geometry representation"@en , "Représentation géométrique"@fr ;
+    skos:altLabel "geometry"@en , "3D model"@en , "géométrie"@fr , "maquette 3D"@fr ;
+    rdfs:comment """A reference to a geometric model or geometry file of a component,
+        characterised by a level of detail and a source."""@en ;
+    cdom:categoryLink cdom:HasGeometryRepresentation ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+
+
+cdom:ZoneAdjacency
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Adjacent zones"@en , "Zones adjacentes"@fr ;
+    skos:altLabel "neighbours"@en , "adjacent rooms"@en , "voisins"@fr , "pièces voisines"@fr ;
+    rdfs:comment """The zones that touch this zone during a period, as one state listing
+        all of them (cdom:isAdjacentTo). Any change of neighbours (a wall moved, two
+        rooms merged) creates a new cdom:AdjacencyState."""@en ;
+    cdom:categoryLink cdom:HasAdjacencyProperty ;
+    cdom:valueDatatype bot:Zone ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:SeparatingElement
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Separating element"@en , "Élément séparateur"@fr ;
+    skos:altLabel "partition"@en , "separation"@en , "cloison"@fr , "séparation"@fr ;
+    rdfs:comment """The element through which the two sides of a zone interface meet
+        (wall, slab, door, window, curtain wall). Its state points to the element
+        with cdom:isSeparatedBy."""@en ;
+    cdom:categoryLink cdom:HasInterfaceDescription ;
+    cdom:valueDatatype bot:Element ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:BoundaryPosition
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Boundary position"@en , "Position de la limite"@fr ;
+    skos:altLabel "internal or external"@en , "intérieur ou extérieur"@fr , "façade"@fr ;
+    rdfs:comment """Whether the interface is between two zones ("internal") or between
+        a zone and the outside ("external", a facade or a roof). From
+        IfcRelSpaceBoundary.InternalOrExternalBoundary."""@en ;
+    cdom:categoryLink cdom:HasInterfaceDescription ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:BoundaryNature
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Boundary nature"@en , "Nature de la limite"@fr ;
+    skos:altLabel "physical or virtual"@en , "physique ou virtuelle"@fr ;
+    rdfs:comment """Whether the interface is a physical element ("physical") or only a
+        logical division of one open space ("virtual", e.g. between two zones of an
+        open-plan floor). From IfcRelSpaceBoundary.PhysicalOrVirtualBoundary."""@en ;
+    cdom:categoryLink cdom:HasInterfaceDescription ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:AllowsPassage
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Allows passage"@en , "Permet le passage"@fr ;
+    skos:altLabel "connection"@en , "doorway"@en , "passage"@fr , "communication"@fr ;
+    rdfs:comment """Whether people can go from one side of the interface to the other:
+        true when the separating element is a door or an opening, or when the
+        boundary is virtual. The interfaces with value true form the navigation
+        graph of the campus."""@en ;
+    cdom:categoryLink cdom:HasInterfaceDescription ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:InterfaceArea
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Interface area"@en , "Surface d'interface"@fr ;
+    skos:altLabel "shared area"@en , "surface commune"@fr ;
+    rdfs:comment """The area of contact between the two sides of the interface, in square
+        metres (qudt:unit unit:M2 on the state). Used for heat exchange between
+        zones and for weighting neighbours."""@en ;
+    cdom:categoryLink cdom:HasInterfaceGeometry ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M2 ;
+    cdom:quantityKind quantitykind:Area .
+
+cdom:InterfaceAzimuth
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Interface azimuth"@en , "Azimut d'interface"@fr ;
+    skos:altLabel "orientation"@en , "facing"@en , "exposition"@fr ;
+    rdfs:comment """The direction the interface faces, seen from the zone it bounds
+        (outward normal), in degrees clockwise from true north: 0 north, 90 east,
+        180 south, 270 west. Meaningful for non-horizontal interfaces only."""@en ;
+    cdom:categoryLink cdom:HasInterfaceGeometry ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:DEG ;
+    cdom:quantityKind quantitykind:PlaneAngle .
+
+cdom:InterfaceTilt
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Interface tilt"@en , "Inclinaison d'interface"@fr ;
+    skos:altLabel "tilt"@en , "surface inclination"@en , "inclinaison de la paroi"@fr ;
+    rdfs:comment """The angle between the interface's outward normal and the upward
+        vertical, in degrees: 0 for a surface facing up (a floor seen from below is
+        180), 90 for a vertical wall, values in between for sloped roofs."""@en ;
+    cdom:categoryLink cdom:HasInterfaceGeometry ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:DEG ;
+    cdom:quantityKind quantitykind:PlaneAngle .
+
+
+
+cdom:HostingLocationState
+    a owl:Class ;
+    rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Location state"@en , "État d'emplacement"@fr ;
+    rdfs:comment """One location of an element during a period. Points to the
+        containing zone (cdom:isContainedIn) and/or the hosting element
+        (cdom:isHostedByElement) and/or the assembly it is part of
+        (cdom:isPartOfElement); at least one is required."""@en .
+
+cdom:GeometryRepresentationState
+    a owl:Class ;
+    rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Geometry representation state"@en , "État de représentation géométrique"@fr ;
+    rdfs:comment """One version of a geometry representation: its level of detail and
+        the location of the geometry data."""@en .
+
+cdom:AdjacencyState
+    a owl:Class ;
+    rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Adjacency state"@en , "État d'adjacence"@fr ;
+    rdfs:comment """The zones adjacent to a zone during a period, all listed with
+        cdom:isAdjacentTo. An empty list is not written: a zone with no neighbour
+        has no current adjacency state."""@en .
+
+cdom:SeparationState
+    a owl:Class ;
+    rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Separation state"@en , "État de séparation"@fr ;
+    rdfs:comment "The element separating the two sides of a zone interface during a period (cdom:isSeparatedBy)."@en .
+
+
+
+##
+cdom:isContainedIn
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:hasEntityValue ;
+    rdfs:label "is contained in"@en , "est contenu dans"@fr ;
+    rdfs:comment """The zone (site, building, storey or space) that contains the
+        element during this state. Replaces bot:containsElement (inverse
+        direction) in instance data."""@en ;
+    rdfs:domain cdom:HostingLocationState ;
+    rdfs:range bot:Zone .
+
+cdom:isHostedByElement
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:hasEntityValue ;
+    rdfs:label "is hosted by element"@en , "est porté par"@fr ;
+    rdfs:comment """The element that physically hosts the element during this state
+        (a board on a wall, a window in a wall, a sensor on a column). Replaces
+        bot:hostsElement (inverse direction) in instance data. The host is always
+        a bot:Element, never a zone; BOT declares bot:Zone and bot:Element
+        disjoint."""@en ;
+    rdfs:domain cdom:HostingLocationState ;
+    rdfs:range bot:Element .
+
+
+cdom:isPartOfElement
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:hasEntityValue ;
+    rdfs:label "is part of"@en , "fait partie de"@fr ;
+    rdfs:comment """The assembly this element is a part of during this state (a
+        flight of a stair, a panel of a curtain wall, a slab of a roof, a motor of a
+        machine, a bearing of a motor).
+        Decomposition, not mounting: the part has no existence outside the
+        assembly. Replaces bot:hasSubElement (inverse direction) for
+        decomposition; physical mounting uses cdom:isHostedByElement. Maps from
+        IfcRelAggregates between elements."""@en ;
+    rdfs:domain cdom:HostingLocationState ;
+    rdfs:range bot:Element .
+
+cdom:isAdjacentTo
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:hasEntityValue ;
+    rdfs:label "is adjacent to"@en , "est adjacent à"@fr ;
+    rdfs:comment """A zone touching the zone during this adjacency state. Symmetric in
+        meaning: when A lists B, B lists A in its own state."""@en ;
+    rdfs:domain cdom:AdjacencyState ;
+    rdfs:range bot:Zone .
+
+cdom:isSeparatedBy
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:hasEntityValue ;
+    rdfs:label "is separated by"@en , "est séparé par"@fr ;
+    rdfs:comment """The element separating the two sides of a zone interface during
+        this state (the wall, slab, door or window they share)."""@en ;
+    rdfs:domain cdom:SeparationState ;
+    rdfs:range bot:Element .
+
+
+
+
+cdom:SensorMeasurement
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Sensor measurement"@en , "Mesure de capteur"@fr ;
+    skos:altLabel "measurement"@en , "measure"@en , "mesure"@fr ;
+    rdfs:comment """One data point of an element: a quantity measured by a sensor (a
+        multi-sensor has several) or a value exposed by a machine's controller. It
+        describes a qudt:QuantityKind, has a point kind (measurement, status,
+        counter, setpoint, alarm) and, for derived values, a statistic over a
+        window (e.g. vibration RMS over 60 s). It carries versioned attribute
+        states: activity, unit, sampling interval, time-series reference, what it
+        monitors and its operating range. A measurement is valid when its current
+        activity state is true and it has current unit, sampling interval and
+        time-series states."""@en ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:HasMeasurementProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has measurement"@en , "a pour mesure"@fr ;
+    rdfs:comment """Relates an element to one of its data points: a quantity a sensor
+        measures, or a value a machine's own controller exposes (a status, a counter,
+        a setpoint). The domain is bot:Element, not sosa:Sensor: with sosa:Sensor,
+        RDFS reasoning would infer that every machine with a point is a sensor.
+        What the point watches is given by its cdom:MonitoringState, not by who
+        carries it."""@en ;
+    rdfs:domain bot:Element ;
+    rdfs:range cdom:SensorMeasurement ;
+    cdom:statePattern cdom:TwoHopAttribute .
+
+cdom:DescribesAMeasurement
+    a owl:ObjectProperty ;
+    rdfs:label "measures quantity kind"@en , "mesure la grandeur"@fr ;
+    rdfs:comment """The QUDT quantity kind measured (e.g. quantitykind:Temperature,
+        quantitykind:CO2Concentration). Not versioned: a measurement never changes
+        the quantity it measures."""@en ;
+    rdfs:domain cdom:SensorMeasurement ;
+    rdfs:range qudt:QuantityKind .
+
+cdom:HasSensorMeasurementState
+    a owl:ObjectProperty ;
+    rdfs:label "has measurement attribute state"@en , "a pour état d'attribut de mesure"@fr ;
+    rdfs:comment """Parent of the attribute-state predicates of a sensor measurement.
+        Querying it returns every attribute state of a measurement."""@en ;
+    rdfs:domain cdom:SensorMeasurement ;
+    rdfs:range opm:PropertyState ;
+    cdom:statePattern cdom:TwoHopAttribute .
+
+cdom:HasActivityState
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasSensorMeasurementState ;
+    rdfs:label "has activity state"@en , "a pour état d'activité"@fr ;
+    rdfs:comment "Whether the measurement is active (schema:value true) or inactive (false)."@en ;
+    rdfs:range cdom:ActivityState .
+
+cdom:HasUnitState
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasSensorMeasurementState ;
+    rdfs:label "has unit state"@en , "a pour état d'unité"@fr ;
+    rdfs:comment """The unit in which values are expressed. The state points to a
+        QUDT unit through cdom:hasUnitValue; the unit must be compatible with the
+        measured quantity kind."""@en ;
+    rdfs:range cdom:UnitState .
+
+cdom:hasUnitValue
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:hasEntityValue ;
+    rdfs:label "has unit value"@en , "a pour unité"@fr ;
+    rdfs:comment """The QUDT unit (e.g. unit:PPM, unit:DEG_C) carried by a unit
+        state."""@en ;
+    rdfs:domain cdom:UnitState ;
+    rdfs:range qudt:Unit .
+
+cdom:HasSamplingIntervalState
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasSensorMeasurementState ;
+    rdfs:label "has sampling interval state"@en , "a pour état d'intervalle d'échantillonnage"@fr ;
+    rdfs:comment "The time between two consecutive measurements, in seconds."@en ;
+    rdfs:range cdom:SamplingIntervalState .
+
+cdom:HasTimeSeriesState
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasSensorMeasurementState ;
+    rdfs:label "has time series state"@en , "a pour état de série temporelle"@fr ;
+    rdfs:comment """The reference to the external time-series storage holding the
+        readings (e.g. a database, measurement or series identifier). Readings
+        themselves are not stored in the graph."""@en ;
+    rdfs:range cdom:TimeSeriesState .
+
+cdom:ActivityState
+    a owl:Class ; rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Activity state"@en , "État d'activité"@fr ;
+    rdfs:comment "A state whose boolean schema:value tells whether a measurement is active."@en .
+
+cdom:UnitState
+    a owl:Class ; rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Unit state"@en , "État d'unité"@fr ;
+    rdfs:comment "A state that points to a QUDT unit through cdom:hasUnitValue."@en .
+
+cdom:SamplingIntervalState
+    a owl:Class ; rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Sampling interval state"@en , "État d'intervalle d'échantillonnage"@fr ;
+    rdfs:comment "A state whose positive numeric schema:value is a sampling interval in seconds."@en .
+
+cdom:TimeSeriesState
+    a owl:Class ; rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Time series state"@en , "État de série temporelle"@fr ;
+    rdfs:comment "A state whose string schema:value references an external time series."@en .
+
+
+
+cdom:approvedBy
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasAssociatedWith ;
+    rdfs:label "approved by"@en , "approuvé par"@fr ;
+    rdfs:comment """The admin who approved the change set this activity applied. The
+        author is the activity's other prov:wasAssociatedWith agent."""@en ;
+    rdfs:domain prov:Activity ;
+    rdfs:range prov:Agent .
+
+cdom:changeSet
+    a owl:DatatypeProperty ;
+    rdfs:label "change set"@en , "lot de modifications"@fr ;
+    rdfs:comment "The identifier of the reviewed change set (ops.changeset.id) the activity applied."@en ;
+    rdfs:domain prov:Activity ;
+    rdfs:range xsd:string .
+
+
+
+cdom:pointKind
+    a owl:DatatypeProperty ;
+    rdfs:label "point kind"@en , "nature du point"@fr ;
+    rdfs:comment """What kind of value a data point carries:
+        "Measurement" an observed physical value (temperature, vibration, current);
+        "Status"      a state, usually 0/1 or a small code (running, stopped, fault);
+        "Counter"     an increasing total (cycles, operating hours, energy index);
+        "Setpoint"    a target value given to a controller (the gap with the
+                      measured value is a diagnosis);
+        "Alarm"       an event raised by the machine itself.
+        Absent means "Measurement". Statuses and alarms describe
+        quantitykind:Dimensionless."""@en ;
+    rdfs:domain cdom:SensorMeasurement ;
+    rdfs:range xsd:string .
+
+cdom:aggregation
+    a owl:DatatypeProperty ;
+    rdfs:label "statistic"@en , "statistique"@fr ;
+    rdfs:comment """For a value computed from a faster signal by the sensor or its
+        gateway: the statistic applied over cdom:aggregationWindow ("RMS", "mean",
+        "max", "min", "peak", "peak-to-peak", "sum"). Absent means an
+        instantaneous value. Raw high-frequency signals (vibration at kHz) never
+        enter the twin; only these derived values do."""@en ;
+    rdfs:domain cdom:SensorMeasurement ;
+    rdfs:range xsd:string .
+
+cdom:aggregationWindow
+    a owl:DatatypeProperty ;
+    rdfs:label "statistic window"@en , "fenêtre de la statistique"@fr ;
+    rdfs:comment "The window the statistic is computed over, in seconds (e.g. 60 for an RMS per minute)."@en ;
+    rdfs:domain cdom:SensorMeasurement ;
+    rdfs:range xsd:decimal .
+
+
+
+cdom:HasMonitoringState
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasSensorMeasurementState ;
+    rdfs:label "has monitoring state"@en , "a pour état de surveillance"@fr ;
+    rdfs:comment """What the data point watches, versioned: a sensor can be re-aimed or
+        reassigned without moving. Independent of the location of the sensor: a
+        thermal camera on a wall (location) can watch a press across the room
+        (monitoring). A data point without a monitoring state watches the zone
+        its element is in."""@en ;
+    rdfs:range cdom:MonitoringState .
+
+cdom:MonitoringState
+    a owl:Class ; rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Monitoring state"@en , "État de surveillance"@fr ;
+    rdfs:comment """What a data point watches during a period: a machine, a part of a
+        machine, an element or a zone (cdom:monitors), and optionally the spot
+        watched on it (cdom:monitoredSpot)."""@en .
+
+cdom:monitors
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:hasEntityValue ;
+    rdfs:label "monitors"@en , "surveille"@fr ;
+    rdfs:comment """The component a data point watches during this state: its feature
+        of interest. The cdom (versioned) counterpart of sosa:hasFeatureOfInterest,
+        which SOSA attaches to observations, not to sensor properties."""@en ;
+    skos:closeMatch sosa:hasFeatureOfInterest ;
+    rdfs:domain cdom:MonitoringState ;
+    rdfs:range cdom:DigitalTwinComponent .
+
+
+cdom:monitoredSpot
+    a owl:DatatypeProperty ;
+    rdfs:label "monitored spot"@en , "point surveillé"@fr ;
+    rdfs:comment """Where on the monitored component the data point looks, in words
+        (e.g. "drive-end bearing", "hydraulic block"), when the component is
+        watched at several spots and the spot is not modelled as a part."""@en ;
+    rdfs:domain cdom:MonitoringState ;
+    rdfs:range xsd:string .
+
+
+#  Operating ranges (0.3.0)
+#  Normal limits of a data point, first match wins:
+#   1. a current cdom:OperatingRangeState on the point (override);
+#   2. a limit for the point's quantity kind and statistic in the profiles
+#      followed by the monitored component;
+#   3. the same in the profiles of the assembly it is part of, then of that
+#      assembly's assembly (a bearing uses its motor's vibration profile).
+#  None found: the point is charted but never coloured or alerted on.
+
+
+cdom:HasOperatingRangeState
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasSensorMeasurementState ;
+    rdfs:label "has operating range state"@en , "a pour état de plage de fonctionnement"@fr ;
+    rdfs:comment """Limits set on this data point itself (manufacturer values, a
+        site decision), overriding those of the profile. Versioned, so the alerts
+        of a past period can be explained with the limits of that period."""@en ;
+    rdfs:range cdom:OperatingRangeState .
+
+cdom:OperatingRangeState
+    a owl:Class ; rdfs:subClassOf opm:PropertyState ;
+    rdfs:label "Operating range state"@en , "État de plage de fonctionnement"@fr ;
+    rdfs:comment """The warning and alarm limits of a data point during a period, in the
+        point's current unit, with the standard or document they come from
+        (cdom:basedOnStandard)."""@en .
+
+cdom:OperatingProfile
+    a owl:Class ;
+    rdfs:label "Operating profile"@en , "Profil de fonctionnement"@fr ;
+    skos:altLabel "operating limits"@en , "limites de fonctionnement"@fr ;
+    rdfs:comment """A reusable set of operating limits for a type of machine, from a
+        standard or a manufacturer (e.g. "ISO 20816-3, group 2, flexible
+        foundation"). Reference data, not a component: it has no location and
+        is not versioned; a new edition of a standard is a new profile. Machines
+        and zones (comfort profiles, 0.5.1) follow a profile through
+        cdom:HasOperatingProfileProperty."""@en .
+
+cdom:OperatingLimit
+    a owl:Class ;
+    rdfs:label "Operating limit"@en , "Limite de fonctionnement"@fr ;
+    rdfs:comment """The limits of one quantity kind (and statistic) within an operating
+        profile: warning and alarm thresholds in cdom:limitUnit."""@en .
+
+cdom:hasLimit
+    a owl:ObjectProperty ;
+    rdfs:label "has limit"@en , "a pour limite"@fr ;
+    rdfs:domain cdom:OperatingProfile ;
+    rdfs:range cdom:OperatingLimit .
+
+cdom:appliesToClass
+    a owl:ObjectProperty ;
+    rdfs:label "applies to class"@en , "s'applique à la classe"@fr ;
+    rdfs:comment "The class of machines the profile is written for (a suggestion for the forms, not a constraint)."@en ;
+    rdfs:domain cdom:OperatingProfile ;
+    rdfs:range owl:Class .
+
+cdom:basedOnStandard
+    a owl:DatatypeProperty ;
+    rdfs:label "based on standard"@en , "selon la norme"@fr ;
+    rdfs:comment """The standard, clause or document the limits come from, in words
+        (e.g. "ISO 20816-3:2022, group 2, flexible", "manufacturer manual §4.2")."""@en ;
+    rdfs:range xsd:string .
+
+cdom:forQuantityKind
+    a owl:ObjectProperty ;
+    rdfs:label "for quantity kind"@en , "pour la grandeur"@fr ;
+    rdfs:domain cdom:OperatingLimit ;
+    rdfs:range qudt:QuantityKind .
+
+cdom:forAggregation
+    a owl:DatatypeProperty ;
+    rdfs:label "for statistic"@en , "pour la statistique"@fr ;
+    rdfs:comment "The statistic the limit applies to (same values as cdom:aggregation); absent: instantaneous values."@en ;
+    rdfs:domain cdom:OperatingLimit ;
+    rdfs:range xsd:string .
+
+cdom:limitUnit
+    a owl:ObjectProperty ;
+    rdfs:label "limit unit"@en , "unité des limites"@fr ;
+    rdfs:comment "The QUDT unit of the thresholds of an operating limit."@en ;
+    rdfs:domain cdom:OperatingLimit ;
+    rdfs:range qudt:Unit .
+
+# Thresholds: on an OperatingLimit (profile) or an OperatingRangeState (override),
+# so no rdfs:domain. A value is "warning" beyond a warning threshold and "alarm"
+# beyond an alarm threshold; set only the sides that matter.
+cdom:warningAbove
+    a owl:DatatypeProperty ;
+    rdfs:label "warning above"@en , "avertissement au-dessus de"@fr ;
+    rdfs:range xsd:decimal .
+cdom:alarmAbove
+    a owl:DatatypeProperty ;
+    rdfs:label "alarm above"@en , "alarme au-dessus de"@fr ;
+    rdfs:range xsd:decimal .
+cdom:warningBelow
+    a owl:DatatypeProperty ;
+    rdfs:label "warning below"@en , "avertissement en dessous de"@fr ;
+    rdfs:range xsd:decimal .
+cdom:alarmBelow
+    a owl:DatatypeProperty ;
+    rdfs:label "alarm below"@en , "alarme en dessous de"@fr ;
+    rdfs:range xsd:decimal .
+
+
+#  Machines and their parts (0.3.0)
+#  Few classes: one per family whose data points and standards differ.
+#  The exact kind (pump, lathe, press…) is a versioned cdom:MachineKind.
+#  Decomposition uses cdom:isPartOfElement in the location state, so
+#  replacing a part keeps its history.
+
+
+cdom:Machine
+    a owl:Class ;
+    rdfs:subClassOf bot:Element ;
+    rdfs:label "Machine"@en , "Machine"@fr ;
+    skos:altLabel "equipment"@en , "machinery"@en , "équipement"@fr , "appareil"@fr ;
+    rdfs:comment """A machine or piece of technical equipment that is operated and
+        monitored: a pump, a press, a chiller, a server rack. A machine can be
+        part of another machine (a motor of a press: cdom:isPartOfElement). HVAC
+        distribution (ducts, terminals) stays cdom:HVACElement; equipment that
+        produces heat or cold is a cdom:ThermalMachine."""@en .
+
+cdom:RotatingMachine
+    a owl:Class ; rdfs:subClassOf cdom:Machine ;
+    rdfs:label "Rotating machine"@en , "Machine tournante"@fr ;
+    skos:altLabel "motor"@en , "pump"@en , "fan"@en , "compressor"@en , "moteur"@fr , "pompe"@fr , "ventilateur"@fr , "compresseur"@fr ;
+    rdfs:comment """A machine built around a rotating shaft: electric motor, pump, fan,
+        compressor, gearbox. Watched mainly through vibration (ISO 20816),
+        bearing and winding temperature (IEC 60034-1) and current."""@en .
+
+cdom:MachineTool
+    a owl:Class ; rdfs:subClassOf cdom:Machine ;
+    rdfs:label "Machine tool"@en , "Machine-outil"@fr ;
+    skos:altLabel "lathe"@en , "milling machine"@en , "drill"@en , "tour"@fr , "fraiseuse"@fr , "perceuse"@fr ;
+    rdfs:comment "A machine that shapes material: lathe, milling machine, drill press, grinder, saw."@en .
+
+cdom:TestingMachine
+    a owl:Class ; rdfs:subClassOf cdom:Machine ;
+    rdfs:label "Testing machine"@en , "Machine d'essai"@fr ;
+    skos:altLabel "press"@en , "test bench"@en , "climatic chamber"@en , "presse"@fr , "banc d'essai"@fr , "enceinte climatique"@fr ;
+    rdfs:comment """A laboratory machine that tests materials or products: universal
+        testing machine, compression press, test bench, climatic chamber, oven."""@en .
+
+cdom:ThermalMachine
+    a owl:Class ; rdfs:subClassOf cdom:Machine ;
+    rdfs:label "Thermal machine"@en , "Machine thermique"@fr ;
+    skos:altLabel "chiller"@en , "heat pump"@en , "boiler"@en , "groupe froid"@fr , "pompe à chaleur"@fr , "chaudière"@fr ;
+    rdfs:comment "Equipment that produces heat or cold: chiller, heat pump, boiler, air-conditioning unit."@en .
+
+cdom:ElectricalMachine
+    a owl:Class ; rdfs:subClassOf cdom:Machine ;
+    rdfs:label "Electrical equipment"@en , "Équipement électrique"@fr ;
+    skos:altLabel "transformer"@en , "generator"@en , "UPS"@en , "transformateur"@fr , "groupe électrogène"@fr , "onduleur"@fr ;
+    rdfs:comment "Equipment that transforms, produces or stores electricity: transformer, generator, UPS, battery bank, switchboard."@en .
+
+cdom:ITEquipment
+    a owl:Class ; rdfs:subClassOf cdom:Machine ;
+    rdfs:label "IT equipment"@en , "Équipement informatique"@fr ;
+    skos:altLabel "server rack"@en , "server"@en , "baie serveur"@fr , "serveur"@fr ;
+    rdfs:comment "Computing and network equipment watched for its environment and load: server rack, network cabinet."@en .
+
+cdom:MachineComponent
+    a owl:Class ;
+    rdfs:subClassOf bot:Element ;
+    rdfs:label "Machine component"@en , "Composant de machine"@fr ;
+    skos:altLabel "part"@en , "spare part"@en , "pièce"@fr , "organe"@fr ;
+    rdfs:comment """A part of a machine that is not a machine itself (a bearing, a seal,
+        a filter, a belt, a valve), modelled only when it has its own data points,
+        limits, maintenance or identity. Part of a machine (or of another
+        component) through cdom:isPartOfElement. A replaced part is a new
+        component; the old one's location state is invalidated by the
+        intervention. Its kind is a versioned cdom:ComponentKind."""@en .
+
+
+
+
+cdom:HasTechnicalProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has technical property"@en , "a pour caractéristique technique"@fr ;
+    rdfs:comment """Relates an element to a technical characteristic: its kind,
+        manufacturer, model or type reference, rating or design class (nameplate and
+        catalogue data)."""@en ;
+    rdfs:domain bot:Element ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasOperatingProfileProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "follows operating profile"@en , "suit le profil de fonctionnement"@fr ;
+    rdfs:comment """Relates a machine, a machine component or a zone (a space, a storey,
+        a building) to the operating profiles whose limits apply to the data
+        points watching it. One state can list several profiles (a motor follows
+        a vibration profile and a winding temperature profile); they must not both
+        limit the same quantity kind and statistic. Versioned: a machine
+        re-classified or re-mounted, a room changing use, changes profiles.
+        0.5.1: zones too. A comfort requirement ("this office stays below 26 °C")
+        belongs to the space, whether or not a probe is installed: a probe
+        monitoring the space inherits it, and a simulation measures the space's
+        temperature against it. A zone without a profile takes its parent zone's
+        (a building's comfort profile covers its rooms)."""@en ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( bot:Element bot:Zone ) ] ;
+    rdfs:range cdom:AssignedOperatingProfile ;
+    cdom:statePattern cdom:TwoHopEntity .
+
+cdom:followsProfile
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:hasEntityValue ;
+    rdfs:label "follows profile"@en , "suit le profil"@fr ;
+    rdfs:comment "An operating profile followed during this state (one or more per state)."@en ;
+    rdfs:range cdom:OperatingProfile .
+
+cdom:AssignedOperatingProfile
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Followed operating profiles"@en , "Profils de fonctionnement suivis"@fr ;
+    skos:altLabel "standard"@en , "limits"@en , "norme"@fr , "limites"@fr ;
+    rdfs:comment "The operating profiles a machine or a zone follows; each state lists them with cdom:followsProfile."@en ;
+    cdom:categoryLink cdom:HasOperatingProfileProperty ;
+    cdom:valueDatatype cdom:OperatingProfile ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:MachineKind
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Machine kind"@en , "Type de machine"@fr ;
+    skos:altLabel "type"@en , "kind of machine"@en , "type d'équipement"@fr ;
+    rdfs:comment """What the machine is (pump, press, chiller…). Values are strings
+        from a controlled list defined in the SHACL shapes."""@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:ComponentKind
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Component kind"@en , "Type de composant"@fr ;
+    skos:altLabel "kind of part"@en , "type de pièce"@fr ;
+    rdfs:comment """What the machine component is (bearing, seal, filter…). Values are
+        strings from a controlled list defined in the SHACL shapes."""@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:ModelReference
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Model"@en , "Modèle"@fr ;
+    skos:altLabel "model number"@en , "reference"@en , "référence"@fr ;
+    rdfs:comment """The model or type reference of an element: the manufacturer's model
+        for equipment, the project type reference for building elements
+        (Pset_*Common.Reference, e.g. "P90x210" for a door, "Voile BA" for a wall)."""@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:Manufacturer
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Manufacturer"@en , "Fabricant"@fr ;
+    skos:altLabel "brand"@en , "maker"@en , "marque"@fr , "constructeur"@fr ;
+    rdfs:comment """The brand or manufacturer of a physical element (machine, sensor,
+        actuator, HVAC element, furniture, door…). Nameplate data, so a technical
+        property (cdom:HasTechnicalProperty since 0.4.0, previously its own
+        cdom:HasManufacturerProperty). Rarely changes; a new state is created only
+        when the data is corrected."""@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:SerialNumber
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Serial number"@en , "Numéro de série"@fr ;
+    skos:altLabel "serial"@en , "S/N"@en , "n° de série"@fr ;
+    rdfs:comment "The manufacturer's serial number of a machine or component."@en ;
+    cdom:categoryLink cdom:HasID ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:CommissioningDate
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Commissioning date"@en , "Date de mise en service"@fr ;
+    skos:altLabel "installation date"@en , "in service since"@en , "date d'installation"@fr ;
+    rdfs:comment "When the machine or component was put into service."@en ;
+    cdom:categoryLink cdom:HasMaintenanceProperty ;
+    cdom:valueDatatype xsd:date ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:RatedPower
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Rated power"@en , "Puissance nominale"@fr ;
+    skos:altLabel "nominal power"@en , "puissance"@fr ;
+    rdfs:comment "The nameplate power of a machine, in kilowatts (qudt:unit unit:KiloW on the state)."@en ;
+    cdom:categoryLink cdom:HasElectricalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:KiloW ;
+    cdom:quantityKind quantitykind:Power .
+
+cdom:RatedSpeed
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Rated speed"@en , "Vitesse nominale"@fr ;
+    skos:altLabel "rpm"@en , "tr/min"@fr ;
+    rdfs:comment "The nameplate rotational speed of a rotating machine, in revolutions per minute."@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:REV-PER-MIN .
+
+cdom:InsulationClass
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Insulation class"@en , "Classe d'isolation"@fr ;
+    skos:altLabel "thermal class"@en , "classe thermique"@fr ;
+    rdfs:comment """The thermal class of an electric machine's insulation (IEC 60034-1:
+        A 105 °C, E 120 °C, B 130 °C, F 155 °C, H 180 °C). It sets the winding
+        temperature limit."""@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:VibrationGroup
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Vibration group"@en , "Groupe vibratoire"@fr ;
+    skos:altLabel "ISO 20816 group"@en , "groupe ISO 20816"@fr ;
+    rdfs:comment """The machine group of ISO 20816-3 that sets its vibration limits:
+        "Group 1" (300 kW to 50 MW) or "Group 2" (15 kW to 300 kW)."""@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:FoundationType
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Foundation type"@en , "Type de fondation"@fr ;
+    skos:altLabel "mounting"@en , "support"@fr ;
+    rdfs:comment """How the machine is supported, which changes its vibration limits
+        (ISO 20816-3): "rigid" or "flexible"."""@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" .
+
+
+
+
+cdom:DescribesLOD
+    a owl:DatatypeProperty ;
+    rdfs:label "level of detail"@en , "niveau de détail"@fr ;
+    rdfs:comment """The level of detail of a geometry representation state, e.g.
+        LOD1, LOD2, LOD3 (CityGML) or LOD100–LOD500 (BIM)."""@en ;
+    rdfs:domain cdom:GeometryRepresentationState ;
+    rdfs:range xsd:string .
+
+cdom:HasGeometrySource
+    a owl:DatatypeProperty ;
+    rdfs:label "geometry source"@en , "source de la géométrie"@fr ;
+    rdfs:comment """Where the geometry data is: a file path, object-storage key,
+        spatial database entry or service endpoint."""@en ;
+    rdfs:domain cdom:GeometryRepresentationState ;
+    rdfs:range xsd:string .
+
+cdom:geometryRole
+    a owl:DatatypeProperty ;
+    rdfs:label "geometry role"@en , "rôle de la géométrie"@fr ;
+    rdfs:comment """What the geometry stands for (0.3.1):
+        "body"      the 3D shape (IFC tile or a placed model);
+        "location"  a point: where the component is (a sensor, a tree, an entrance);
+        "axis"      a line along the component (a pipe, a cable tray); "path" a way
+                    people or vehicles follow; "edge" a boundary line (a fence);
+        "footprint" a polygon: the ground area it covers; "outline" the boundary of
+                    a zone; "influence" an area of effect (a sensor's coverage, a
+                    safety perimeter);
+        "as_built"  (0.4.1) the measured shape: a laser scan or photogrammetric point
+                    cloud of the zone or element (kind "pointcloud");
+        "appearance" (0.4.1) the photorealistic look: a Gaussian splat (kind "splat");
+                    approximate, for viewing and visual checks, not for measurement;
+        "terrain"   (0.5.0) the ground surface of a zone, usually the site: a terrain
+                    model (kind "raster"), described by a cdom:ElevationModel.
+        One current geometry state per component and role."""@en ;
+    rdfs:domain cdom:GeometryRepresentationState ;
+    rdfs:range xsd:string .
+
+cdom:geometryKind
+    a owl:DatatypeProperty ;
+    rdfs:label "geometry kind"@en , "type de géométrie"@fr ;
+    rdfs:comment """The kind of geometry (0.3.1): "mesh" (tile or model), "point", "line" or
+        "polygon"; (0.4.1) "pointcloud" (role "as_built") and "splat" (role "appearance").
+        (0.5.0) "raster" (role "terrain").
+        Follows from the role; written so clients need not parse the source."""@en ;
+    rdfs:domain cdom:GeometryRepresentationState ;
+    rdfs:range xsd:string .
+
+cdom:HasGeometryTile
+    a owl:DatatypeProperty ;
+    rdfs:label "geometry tile"@en , "tuile géométrique"@fr ;
+    rdfs:comment """The tile holding this element's geometry: its content URI relative to
+        the tileset (e.g. "tiles/3/12/5.glb")."""@en ;
+    rdfs:domain cdom:GeometryRepresentationState ;
+    rdfs:range xsd:string .
+
+
+
+
+
+
+# >>> generated: property catalogue (build_catalogue.py) — do not edit inside
+
+#################################################################
+#  Annotations used by the KGQA resolver
+#################################################################
+
+cdom:defaultUnit
+    a owl:AnnotationProperty ;
+    rdfs:label "default unit"@en ;
+    rdfs:comment "QUDT unit of the normalised values of a property kind."@en .
+
+cdom:quantityKind
+    a owl:AnnotationProperty ;
+    rdfs:label "quantity kind"@en ;
+    rdfs:comment "QUDT quantity kind of a property kind."@en .
+
+cdom:valueScheme
+    a owl:AnnotationProperty ;
+    rdfs:label "value scheme"@en ;
+    rdfs:comment "SKOS concept scheme listing the allowed values of a property kind."@en .
+
+cdom:appliesToIfcClass
+    a owl:AnnotationProperty ;
+    rdfs:label "applies to IFC class"@en ;
+    rdfs:comment "IFC class of the components that carry this property kind."@en .
+
+cdom:appliesToCampusClass
+    a owl:AnnotationProperty ;
+    rdfs:label "applies to campus class"@en ;
+    rdfs:comment "cdom class of the components that carry this property kind, for components that do not come from IFC (GIS imports, editor additions). Not cdom:appliesToClass, which says which machines an operating profile is for."@en .
+
+cdom:sourceIfcProperty
+    a owl:AnnotationProperty ;
+    rdfs:label "source IFC property"@en ;
+    rdfs:comment "\"PropertySet|Property\" of the IFC properties mapped to this kind."@en .
+
+cdom:derivableFrom
+    a owl:AnnotationProperty ;
+    rdfs:label "derivable from"@en ;
+    rdfs:comment "How the same fact can be obtained from the graph; the KGQA layer should prefer it."@en .
+
+cdom:derivedFromKind
+    a owl:AnnotationProperty ;
+    rdfs:label "derived from kind"@en ;
+    rdfs:comment "Property kind this kind is computed from by the normaliser."@en .
+
+#################################################################
+#  Category link predicates
+#################################################################
+
+cdom:HasDimensionProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has dimension"@en , "a pour dimension"@fr ;
+    rdfs:comment "Relates a component to a size: length, height, width, area, angle, number of steps or storeys."@en ;
+    rdfs:range opm:Property ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasSafetyProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has safety property"@en , "a pour propriété de sécurité"@fr ;
+    rdfs:comment "Relates a component to a safety characteristic: fire resistance, evacuation, smoke control, headroom, non-slip surface."@en ;
+    rdfs:range opm:Property ;
+    cdom:statePattern cdom:TwoHop .
+
+cdom:HasStructuralProperty
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:HasRelativeDataProperty ;
+    rdfs:label "has construction property"@en , "a pour propriété constructive"@fr ;
+    rdfs:comment "Relates a component to how it is built: its structural role, its construction type (roof type) and where it sits in the building (outside or inside, above ground)."@en ;
+    rdfs:range opm:Property ;
+    cdom:statePattern cdom:TwoHop .
+
+#################################################################
+#  Property kinds
+#################################################################
+
+# cdom:CampusCode is defined in cdom.ttl; additions only.
+cdom:CampusCode
+    skos:altLabel "building id"@en , "building number"@en , "room reference"@en ;
+    cdom:sourceIfcProperty "Pset_BuildingCommon|BuildingID" , "Pset_SpaceCommon|Reference" .
+
+# cdom:ModelReference is defined in cdom.ttl; additions only.
+cdom:ModelReference
+    skos:altLabel "type reference"@en , "type code"@en , "catalogue reference"@en , "référence de type"@fr ;
+    cdom:sourceIfcProperty "Pset_DoorCommon|Reference" , "Pset_WindowCommon|Reference" , "Pset_WallCommon|Reference" , "Pset_SlabCommon|Reference" , "Pset_ColumnCommon|Reference" , "Pset_BeamCommon|Reference" , "Pset_FootingCommon|Reference" , "Pset_TransportElementCommon|Reference" .
+
+# cdom:Manufacturer is defined in cdom.ttl; additions only.
+cdom:Manufacturer
+    cdom:sourceIfcProperty "Pset_ManufacturerTypeInformation|Manufacturer" .
+
+# cdom:SpecialUse is defined in cdom.ttl; additions only.
+cdom:SpecialUse
+    skos:altLabel "occupancy type"@en , "room type"@en , "space type"@en ;
+    cdom:sourceIfcProperty "Pset_SpaceOccupancyRequirements|OccupancyType" , "Pset_BuildingCommon|OccupancyType" ;
+    cdom:valueScheme cdom:SpecialUseValues .
+
+cdom:UsageDescription
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Usage description"@en , "Description de l'usage"@fr ;
+    rdfs:comment "Free description of the activities held in a space; several uses joined with \" + \" (e.g. \"Cours + Examen + Tp\")."@en ;
+    cdom:categoryLink cdom:HasSpecialUseProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcSpace" ;
+    skos:altLabel "uses"@en , "activities held"@en , "what is done there"@en , "activités"@fr , "utilisation"@fr ;
+    cdom:sourceIfcProperty "Pset_EHTP_Espace|Usage" .
+
+cdom:CirculationSpace
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Circulation space"@en , "Espace de circulation"@fr ;
+    rdfs:comment "True when the space is a corridor, hall or other circulation area."@en ;
+    cdom:categoryLink cdom:HasSpecialUseProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcSpace" ;
+    cdom:derivableFrom "SpecialUse = Circulation"@en ;
+    skos:altLabel "is circulation"@en , "circulation area"@en , "is a corridor"@en , "est une circulation"@fr , "espace de dégagement"@fr ;
+    cdom:sourceIfcProperty "Pset_EHTP_Espace|Circulation" .
+
+cdom:ResidentGender
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Resident gender"@en , "Genre des résidents"@fr ;
+    rdfs:comment "Which residents a dormitory building is reserved for."@en ;
+    cdom:categoryLink cdom:HasSpecialUseProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcBuilding" ;
+    skos:altLabel "gender"@en , "boys or girls"@en , "reserved for"@en , "genre"@fr , "réservé aux"@fr ;
+    cdom:sourceIfcProperty "Pset_EHTP_Batiment|Genre" ;
+    cdom:valueScheme cdom:ResidentGenderValues .
+
+cdom:FurnitureKind
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Furniture kind"@en , "Type de mobilier"@fr ;
+    rdfs:comment "What a piece of furniture is: chair, office desk, bed, laboratory bench… Written by the cdom producer from the IFC name of the furniture (\"Chaise\" → Chair, see element_classes), else from its IFC PredefinedType (CHAIR → Seating), never from a property set."@en ;
+    cdom:categoryLink cdom:HasSpecialUseProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcFurniture" , "IfcFurnishingElement" , "IfcSystemFurnitureElement" ;
+    skos:altLabel "kind of furniture"@en , "type of furniture"@en , "what furniture it is"@en , "nature du mobilier"@fr , "sorte de meuble"@fr ;
+    cdom:valueScheme cdom:FurnitureKindValues .
+
+cdom:RoofType
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Roof type"@en , "Type de toiture"@fr ;
+    rdfs:comment "Kind of roof (flat terrace roof, pitched roof…)."@en ;
+    cdom:categoryLink cdom:HasStructuralProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcRoof" ;
+    skos:altLabel "type of roof"@en , "kind of roof"@en , "type toiture"@fr , "nature de la toiture"@fr ;
+    cdom:sourceIfcProperty "Pset_EHTP_Toiture|TypeToiture" ;
+    cdom:valueScheme cdom:RoofTypeValues .
+
+cdom:NetFloorArea
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Net floor area"@en , "Surface utile"@fr ;
+    rdfs:comment "Usable floor area inside the walls."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M2 ;
+    cdom:quantityKind quantitykind:Area ;
+    cdom:appliesToIfcClass "IfcSpace" , "IfcBuildingStorey" , "IfcBuilding" ;
+    skos:altLabel "net area"@en , "usable area"@en , "floor area"@en , "area"@en , "surface"@en , "size"@en , "how big"@en , "surface"@fr , "superficie"@fr , "surface nette"@fr ;
+    cdom:sourceIfcProperty "Pset_SpaceCommon|NetPlannedArea" , "Pset_BuildingStoreyCommon|NetPlannedArea" , "Pset_BuildingCommon|NetPlannedArea" , "Qto_SpaceBaseQuantities|NetFloorArea" .
+
+cdom:GrossFloorArea
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Gross floor area"@en , "Surface hors œuvre"@fr ;
+    rdfs:comment "Floor area measured to the outside of the walls."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M2 ;
+    cdom:quantityKind quantitykind:Area ;
+    cdom:appliesToIfcClass "IfcSpace" , "IfcBuildingStorey" , "IfcBuilding" ;
+    skos:altLabel "gross area"@en , "total area"@en , "built area"@en , "surface brute"@fr , "surface totale"@fr ;
+    cdom:sourceIfcProperty "Pset_SpaceCommon|GrossPlannedArea" , "Pset_BuildingStoreyCommon|GrossPlannedArea" , "Pset_BuildingCommon|GrossPlannedArea" , "Qto_SpaceBaseQuantities|GrossFloorArea" .
+
+cdom:ProjectedArea
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Projected area"@en , "Surface projetée"@fr ;
+    rdfs:comment "Area of the element seen from above (a roof's area in plan)."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M2 ;
+    cdom:quantityKind quantitykind:Area ;
+    cdom:appliesToIfcClass "IfcRoof" ;
+    skos:altLabel "roof area"@en , "plan area"@en , "footprint area"@en , "surface de toiture"@fr , "emprise"@fr ;
+    cdom:sourceIfcProperty "Pset_RoofCommon|ProjectedArea" .
+
+cdom:OutlineArea
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Outline area"@en , "Surface du contour"@fr ;
+    rdfs:comment "Area enclosed by the zone's drawn outline, in plan; computed from the outline and recomputed when it changes."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M2 ;
+    cdom:quantityKind quantitykind:Area ;
+    skos:altLabel "zone area"@en , "outdoor area"@en , "land area"@en , "surface de la zone"@fr , "superficie de la zone"@fr , "aire de la zone"@fr ;
+    cdom:appliesToCampusClass cdom:Vegetation , cdom:ParkingArea , cdom:SportsField .
+
+cdom:OutlinePerimeter
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Outline perimeter"@en , "Périmètre du contour"@fr ;
+    rdfs:comment "Length of the zone's drawn outline, in plan; computed from the outline and recomputed when it changes."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M ;
+    cdom:quantityKind quantitykind:Length ;
+    skos:altLabel "perimeter"@en , "boundary length"@en , "fence length"@en , "périmètre"@fr , "longueur de clôture"@fr , "pourtour"@fr ;
+    cdom:appliesToCampusClass cdom:Vegetation , cdom:ParkingArea , cdom:SportsField .
+
+cdom:Height
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Height"@en , "Hauteur"@fr ;
+    rdfs:comment "Height of the element itself (e.g. a railing)."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M ;
+    cdom:quantityKind quantitykind:Height ;
+    cdom:appliesToIfcClass "IfcRailing" ;
+    skos:altLabel "height of the element"@en , "railing height"@en , "hauteur de l'élément"@fr , "hauteur du garde-corps"@fr ;
+    cdom:sourceIfcProperty "Pset_RailingCommon|Height" ;
+    cdom:appliesToCampusClass cdom:LightingEquipment , cdom:AccessControlEquipment .
+
+cdom:ParapetHeight
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Parapet height"@en , "Hauteur d'acrotère"@fr ;
+    rdfs:comment "Height of the low wall around the edge of a roof."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M ;
+    cdom:quantityKind quantitykind:Height ;
+    cdom:appliesToIfcClass "IfcRoof" ;
+    skos:altLabel "acroterion height"@en , "roof edge height"@en , "parapet"@en , "acrotère"@fr , "hauteur acrotère"@fr ;
+    cdom:sourceIfcProperty "Pset_EHTP_Toiture|HauteurAcrotere" .
+
+cdom:ClearHeight
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Clear height"@en , "Hauteur libre"@fr ;
+    rdfs:comment "Free inside height (e.g. of a lift car)."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M ;
+    cdom:quantityKind quantitykind:Height ;
+    cdom:appliesToIfcClass "IfcTransportElement" ;
+    skos:altLabel "internal height"@en , "inside height"@en , "car height"@en , "hauteur intérieure"@fr ;
+    cdom:sourceIfcProperty "Pset_TransportElementElevator|ClearHeight" .
+
+cdom:ClearWidth
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Clear width"@en , "Largeur libre"@fr ;
+    rdfs:comment "Free inside width (e.g. of a lift car)."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M ;
+    cdom:quantityKind quantitykind:Width ;
+    cdom:appliesToIfcClass "IfcTransportElement" ;
+    skos:altLabel "internal width"@en , "inside width"@en , "car width"@en , "largeur intérieure"@fr ;
+    cdom:sourceIfcProperty "Pset_TransportElementElevator|ClearWidth" .
+
+cdom:ClearDepth
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Clear depth"@en , "Profondeur libre"@fr ;
+    rdfs:comment "Free inside depth (e.g. of a lift car)."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M ;
+    cdom:quantityKind quantitykind:Length ;
+    cdom:appliesToIfcClass "IfcTransportElement" ;
+    skos:altLabel "internal depth"@en , "inside depth"@en , "car depth"@en , "profondeur intérieure"@fr ;
+    cdom:sourceIfcProperty "Pset_TransportElementElevator|ClearDepth" .
+
+cdom:PitchAngle
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Pitch angle"@en , "Angle de pente"@fr ;
+    rdfs:comment "Slope of a slab or roof from horizontal, in degrees."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:DEG ;
+    cdom:quantityKind quantitykind:PlaneAngle ;
+    cdom:appliesToIfcClass "IfcSlab" ;
+    skos:altLabel "slope"@en , "inclination"@en , "pitch"@en , "roof pitch"@en , "pente"@fr , "inclinaison"@fr ;
+    cdom:sourceIfcProperty "Pset_SlabCommon|PitchAngle" .
+
+cdom:RiserHeight
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Riser height"@en , "Hauteur de marche"@fr ;
+    rdfs:comment "Height of one step."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M ;
+    cdom:quantityKind quantitykind:Height ;
+    cdom:appliesToIfcClass "IfcStair" , "IfcStairFlight" ;
+    skos:altLabel "step height"@en , "hauteur de contremarche"@fr ;
+    cdom:sourceIfcProperty "Pset_StairCommon|RiserHeight" , "Pset_StairFlightCommon|RiserHeight" .
+
+cdom:TreadLength
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Tread length"@en , "Giron"@fr ;
+    rdfs:comment "Horizontal depth of one step."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M ;
+    cdom:quantityKind quantitykind:Length ;
+    cdom:appliesToIfcClass "IfcStair" , "IfcStairFlight" ;
+    skos:altLabel "going"@en , "step depth"@en , "profondeur de marche"@fr ;
+    cdom:sourceIfcProperty "Pset_StairCommon|TreadLength" , "Pset_StairFlightCommon|TreadLength" .
+
+cdom:NumberOfRisers
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Number of risers"@en , "Nombre de contremarches"@fr ;
+    rdfs:comment "How many steps a stair or flight has."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:integer ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcStair" , "IfcStairFlight" ;
+    skos:altLabel "number of steps"@en , "step count"@en , "how many steps"@en , "nombre de marches"@fr ;
+    cdom:sourceIfcProperty "Pset_StairCommon|NumberOfRiser" , "Pset_StairFlightCommon|NumberOfRiser" .
+
+cdom:NumberOfTreads
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Number of treads"@en , "Nombre de girons"@fr ;
+    rdfs:comment "How many treads a stair or flight has."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:integer ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcStair" , "IfcStairFlight" ;
+    skos:altLabel "tread count"@en , "nombre de girons"@fr ;
+    cdom:sourceIfcProperty "Pset_StairCommon|NumberOfTreads" , "Pset_StairFlightCommon|NumberOfTreads" .
+
+cdom:NumberOfStoreys
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Number of storeys"@en , "Nombre de niveaux"@fr ;
+    rdfs:comment "How many storeys a building has."@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:integer ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcBuilding" ;
+    cdom:derivableFrom "count of the building's storeys (bot:hasStorey)"@en ;
+    skos:altLabel "number of floors"@en , "how many floors"@en , "storey count"@en , "nombre d'étages"@fr ;
+    cdom:sourceIfcProperty "Pset_BuildingCommon|NumberOfStoreys" .
+
+cdom:PersonCapacity
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Capacity (people)"@en , "Capacité (personnes)"@fr ;
+    rdfs:comment "Maximum number of people a building (places, beds) or a lift holds."@en ;
+    cdom:categoryLink cdom:HasOccupancyProperty ;
+    cdom:valueDatatype xsd:integer ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcBuilding" , "IfcTransportElement" ;
+    skos:altLabel "capacity"@en , "how many people"@en , "number of places"@en , "number of beds"@en , "seats"@en , "capacité"@fr , "places"@fr , "nombre de lits"@fr ;
+    cdom:sourceIfcProperty "Pset_EHTP_Batiment|Capacite" , "Pset_TransportElementCommon|CapacityPeople" .
+
+cdom:LoadCapacity
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Load capacity"@en , "Charge maximale"@fr ;
+    rdfs:comment "Maximum load a lift carries, in kilograms."@en ;
+    cdom:categoryLink cdom:HasOccupancyProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:KiloGM ;
+    cdom:quantityKind quantitykind:Mass ;
+    cdom:appliesToIfcClass "IfcTransportElement" ;
+    skos:altLabel "maximum load"@en , "weight capacity"@en , "rated load"@en , "charge nominale"@fr , "charge utile"@fr ;
+    cdom:sourceIfcProperty "Pset_TransportElementCommon|CapacityWeight" .
+
+cdom:OccupantCount
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Number of occupants"@en , "Nombre d'occupants"@fr ;
+    rdfs:comment "Number of people a space is planned for."@en ;
+    cdom:categoryLink cdom:HasOccupancyProperty ;
+    cdom:valueDatatype xsd:integer ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcSpace" ;
+    skos:altLabel "occupants"@en , "planned occupants"@en , "occupancy number"@en , "how many people work there"@en , "effectif"@fr , "occupants"@fr ;
+    cdom:sourceIfcProperty "Pset_SpaceOccupancyRequirements|OccupancyNumber" .
+
+cdom:AreaPerOccupant
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Area per occupant"@en , "Surface par occupant"@fr ;
+    rdfs:comment "Floor area available per planned occupant."@en ;
+    cdom:categoryLink cdom:HasOccupancyProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M2 ;
+    cdom:quantityKind quantitykind:Area ;
+    cdom:appliesToIfcClass "IfcSpace" ;
+    cdom:derivableFrom "NetFloorArea / OccupantCount"@en ;
+    skos:altLabel "space per person"@en , "density"@en , "surface par personne"@fr ;
+    cdom:sourceIfcProperty "Pset_SpaceOccupancyRequirements|AreaPerOccupant" .
+
+cdom:WheelchairAccessible
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Wheelchair accessible"@en , "Accessible PMR"@fr ;
+    rdfs:comment "True when people with reduced mobility can use the element."@en ;
+    cdom:categoryLink cdom:HasAccessibilityProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcSpace" , "IfcDoor" , "IfcStair" , "IfcStairFlight" ;
+    skos:altLabel "handicap accessible"@en , "disabled access"@en , "accessible for people with reduced mobility"@en , "step-free"@en , "accessible handicapés"@fr , "PMR"@fr , "accessibilité PMR"@fr ;
+    cdom:sourceIfcProperty "Pset_SpaceCommon|HandicapAccessible" , "Pset_DoorCommon|HandicapAccessible" , "Pset_StairCommon|HandicapAccessible" , "Pset_StairFlightCommon|HandicapAccessible" .
+
+cdom:PubliclyAccessible
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Publicly accessible"@en , "Accessible au public"@fr ;
+    rdfs:comment "True when the space is open to the public, not restricted to staff or residents."@en ;
+    cdom:categoryLink cdom:HasAccessibilityProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcSpace" ;
+    skos:altLabel "open to the public"@en , "public access"@en , "open to visitors"@en , "ouvert au public"@fr , "accès public"@fr ;
+    cdom:sourceIfcProperty "Pset_SpaceCommon|PubliclyAccessible" .
+
+cdom:RoofAccessible
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Roof accessible"@en , "Toiture accessible"@fr ;
+    rdfs:comment "True when people can walk on the roof. On a building it repeats the value of its roof."@en ;
+    cdom:categoryLink cdom:HasAccessibilityProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcRoof" , "IfcBuilding" ;
+    skos:altLabel "accessible roof"@en , "roof access"@en , "walkable roof"@en , "toit accessible"@fr , "terrasse accessible"@fr ;
+    cdom:sourceIfcProperty "Pset_EHTP_Toiture|Accessible" , "Pset_EHTP_Batiment|ToitureAccessible" .
+
+cdom:FireResistanceRating
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Fire rating"@en , "Degré coupe-feu"@fr ;
+    rdfs:comment "Fire resistance class (EI30, REI60…). The normaliser also writes FireResistanceDuration."@en ;
+    cdom:categoryLink cdom:HasSafetyProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcWall" , "IfcDoor" ;
+    skos:altLabel "fire resistance"@en , "fire rated"@en , "fire resistance class"@en , "résistance au feu"@fr , "classement feu"@fr , "coupe-feu"@fr ;
+    cdom:sourceIfcProperty "Pset_WallCommon|FireRating" , "Pset_DoorCommon|FireRating" .
+
+cdom:FireResistanceDuration
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Fire resistance duration"@en , "Durée de résistance au feu"@fr ;
+    rdfs:comment "Minutes of fire resistance, read from the fire rating (EI30 → 30)."@en ;
+    cdom:categoryLink cdom:HasSafetyProperty ;
+    cdom:valueDatatype xsd:integer ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:MIN ;
+    cdom:quantityKind quantitykind:Time ;
+    cdom:appliesToIfcClass "IfcWall" , "IfcDoor" ;
+    cdom:derivedFromKind cdom:FireResistanceRating ;
+    skos:altLabel "fire resistance minutes"@en , "minutes of fire resistance"@en , "fire resistance time"@en , "durée coupe-feu"@fr .
+
+cdom:FireExit
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Fire exit"@en , "Issue de secours"@fr ;
+    rdfs:comment "True when the element is part of an emergency escape route."@en ;
+    cdom:categoryLink cdom:HasSafetyProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcDoor" , "IfcStair" , "IfcStairFlight" , "IfcTransportElement" ;
+    skos:altLabel "emergency exit"@en , "escape route"@en , "evacuation route"@en , "sortie de secours"@fr , "évacuation"@fr ;
+    cdom:sourceIfcProperty "Pset_DoorCommon|FireExit" , "Pset_StairCommon|FireExit" , "Pset_StairFlightCommon|FireExit" , "Pset_TransportElementCommon|FireExit" .
+
+cdom:SelfClosing
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Self-closing"@en , "Ferme-porte"@fr ;
+    rdfs:comment "True when the door closes by itself."@en ;
+    cdom:categoryLink cdom:HasSafetyProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcDoor" ;
+    skos:altLabel "door closer"@en , "closes automatically"@en , "fermeture automatique"@fr ;
+    cdom:sourceIfcProperty "Pset_DoorCommon|SelfClosing" .
+
+cdom:SmokeStop
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Smoke stop"@en , "Pare-fumée"@fr ;
+    rdfs:comment "True when the door is designed to stop smoke."@en ;
+    cdom:categoryLink cdom:HasSafetyProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcDoor" ;
+    skos:altLabel "smoke door"@en , "smoke barrier"@en , "smoke tight"@en , "porte pare-fumée"@fr ;
+    cdom:sourceIfcProperty "Pset_DoorCommon|SmokeStop" .
+
+cdom:FirefightingLift
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Firefighting lift"@en , "Ascenseur pompiers"@fr ;
+    rdfs:comment "True when firefighters can use the lift during a fire."@en ;
+    cdom:categoryLink cdom:HasSafetyProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcTransportElement" ;
+    skos:altLabel "fireman lift"@en , "firefighters elevator"@en , "ascenseur prioritaire pompiers"@fr ;
+    cdom:sourceIfcProperty "Pset_TransportElementElevator|FireFightingLift" .
+
+cdom:RequiredHeadroom
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Required headroom"@en , "Échappée minimale"@fr ;
+    rdfs:comment "Minimum free height required above the floor or the steps."@en ;
+    cdom:categoryLink cdom:HasSafetyProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M ;
+    cdom:quantityKind quantitykind:Height ;
+    cdom:appliesToIfcClass "IfcSpace" , "IfcStair" ;
+    skos:altLabel "minimum headroom"@en , "headroom"@en , "clearance above"@en , "hauteur libre minimale"@fr , "échappée"@fr ;
+    cdom:sourceIfcProperty "Pset_SpaceOccupancyRequirements|MinimumHeadroom" , "Pset_StairCommon|RequiredHeadroom" .
+
+cdom:NonSlipSurface
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Non-slip surface"@en , "Surface antidérapante"@fr ;
+    rdfs:comment "True when the steps have a non-slip finish."@en ;
+    cdom:categoryLink cdom:HasSafetyProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcStair" ;
+    skos:altLabel "anti-slip"@en , "non skid"@en , "antidérapant"@fr ;
+    cdom:sourceIfcProperty "Pset_StairCommon|HasNonSkidSurface" .
+
+cdom:LoadBearing
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Load bearing"@en , "Porteur"@fr ;
+    rdfs:comment "True when the element carries loads of the structure."@en ;
+    cdom:categoryLink cdom:HasStructuralProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Restricted for users" ;
+    cdom:appliesToIfcClass "IfcWall" , "IfcColumn" , "IfcFooting" , "IfcBeam" , "IfcSlab" ;
+    skos:altLabel "load-bearing"@en , "bearing wall"@en , "supporting element"@en , "élément porteur"@fr , "mur porteur"@fr ;
+    cdom:sourceIfcProperty "Pset_WallCommon|LoadBearing" , "Pset_SlabCommon|LoadBearing" , "Pset_ColumnCommon|LoadBearing" , "Pset_BeamCommon|LoadBearing" , "Pset_FootingCommon|LoadBearing" .
+
+cdom:ThermalTransmittance
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Thermal transmittance (U-value)"@en , "Coefficient de transmission thermique (U)"@fr ;
+    rdfs:comment "Heat flow through the element per m² and per kelvin of difference; lower insulates better."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:W-PER-M2-K ;
+    cdom:quantityKind quantitykind:CoefficientOfHeatTransfer ;
+    cdom:appliesToIfcClass "IfcWindow" , "IfcWall" ;
+    skos:altLabel "U-value"@en , "U value"@en , "thermal insulation"@en , "heat loss"@en , "coefficient U"@fr , "isolation thermique"@fr ;
+    cdom:sourceIfcProperty "Pset_WindowCommon|ThermalTransmittance" , "Pset_WallCommon|ThermalTransmittance" .
+
+cdom:GlazingAreaFraction
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Glazing area fraction"@en , "Proportion vitrée"@fr ;
+    rdfs:comment "Share of the window area that is glass, from 0 to 1."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:UNITLESS ;
+    cdom:quantityKind quantitykind:DimensionlessRatio ;
+    cdom:appliesToIfcClass "IfcWindow" ;
+    skos:altLabel "glass ratio"@en , "glazed fraction"@en , "glass share"@en , "taux de vitrage"@fr ;
+    cdom:sourceIfcProperty "Pset_WindowCommon|GlazingAreaFraction" .
+
+cdom:CoolingSetpoint
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Cooling setpoint"@en , "Consigne de refroidissement"@fr ;
+    rdfs:comment "Room temperature the cooling is designed to hold; above it the cooling equipment runs."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:DEG_C ;
+    cdom:quantityKind quantitykind:Temperature ;
+    cdom:appliesToIfcClass "IfcSpace" ;
+    skos:altLabel "cooling set point"@en , "air conditioning setpoint"@en , "target room temperature"@en , "consigne de climatisation"@fr , "température de consigne"@fr , "consigne de froid"@fr ;
+    cdom:sourceIfcProperty "Pset_SpaceThermalRequirements|SpaceTemperatureSummerMax" .
+
+cdom:AirChangeRate
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Air change rate"@en , "Taux de renouvellement d'air"@fr ;
+    rdfs:comment "Outside air entering the room per hour, as a multiple of its volume: infiltration and ventilation together."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:PER-HR ;
+    cdom:quantityKind quantitykind:InverseTime ;
+    cdom:appliesToIfcClass "IfcSpace" ;
+    skos:altLabel "air changes per hour"@en , "ACH"@en , "infiltration rate"@en , "outdoor air rate"@en , "renouvellement d'air"@fr , "débit d'air neuf"@fr , "taux d'infiltration"@fr .
+
+cdom:InternalGainDensity
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Internal heat gains"@en , "Apports internes"@fr ;
+    rdfs:comment "Heat released per m² of floor by lighting and small equipment when the room is in use. People are counted by OccupantCount and machines by their own power, not here."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:W-PER-M2 ;
+    cdom:quantityKind quantitykind:PowerPerArea ;
+    cdom:appliesToIfcClass "IfcSpace" ;
+    skos:altLabel "internal gains"@en , "internal heat load"@en , "equipment and lighting load"@en , "apports de chaleur internes"@fr , "charges internes"@fr , "gains internes"@fr .
+
+cdom:SolarHeatGainCoefficient
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Solar heat gain coefficient (g-value)"@en , "Facteur solaire (g)"@fr ;
+    rdfs:comment "Share of the sunlight falling on the glazing that ends up as heat in the room, from 0 to 1; lower keeps the room cooler."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:UNITLESS ;
+    cdom:quantityKind quantitykind:DimensionlessRatio ;
+    cdom:appliesToIfcClass "IfcWindow" ;
+    skos:altLabel "g-value"@en , "g value"@en , "SHGC"@en , "solar factor"@en , "solar transmittance"@en , "facteur solaire"@fr , "coefficient g"@fr , "transmission solaire"@fr .
+
+cdom:CoolingCapacity
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Cooling capacity"@en , "Puissance frigorifique"@fr ;
+    rdfs:comment "Heat the equipment can remove from a room at rated conditions, in kilowatts (not the electricity it uses: that is RatedPower)."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:KiloW ;
+    cdom:quantityKind quantitykind:Power ;
+    cdom:appliesToIfcClass "IfcUnitaryEquipment" , "IfcChiller" ;
+    skos:altLabel "rated cooling capacity"@en , "cooling power"@en , "refrigeration capacity"@en , "capacité frigorifique"@fr , "puissance de refroidissement"@fr , "puissance froid"@fr ;
+    cdom:appliesToCampusClass cdom:ThermalMachine .
+
+cdom:EnergyEfficiencyRatio
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Energy efficiency ratio (EER)"@en , "Coefficient d'efficacité frigorifique (EER)"@fr ;
+    rdfs:comment "Heat removed divided by electricity used, at rated conditions: 3 means 1 kWh of electricity removes 3 kWh of heat."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:UNITLESS ;
+    cdom:quantityKind quantitykind:DimensionlessRatio ;
+    cdom:appliesToIfcClass "IfcUnitaryEquipment" , "IfcChiller" ;
+    skos:altLabel "EER"@en , "cooling efficiency"@en , "cooling COP"@en , "efficacité frigorifique"@fr , "coefficient de performance froid"@fr ;
+    cdom:appliesToCampusClass cdom:ThermalMachine .
+
+cdom:ArealHeatCapacity
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Areal heat capacity (room side)"@en , "Capacité thermique surfacique (côté pièce)"@fr ;
+    rdfs:comment "Heat stored per square metre of the element's face and per kelvin, on the room side (EN ISO 13786, about the first 10 cm): what makes a room heat up slowly. Summed over a room's faces it gives the room's thermal mass."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:KiloJ-PER-M2-K ;
+    cdom:appliesToIfcClass "IfcWall" , "IfcSlab" , "IfcRoof" , "IfcDoor" , "IfcCovering" ;
+    skos:altLabel "internal heat capacity"@en , "kappa value"@en , "thermal mass per area"@en , "capacité thermique interne"@fr , "valeur kappa"@fr , "inertie surfacique"@fr .
+
+cdom:SolarAbsorptance
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Solar absorptance"@en , "Coefficient d'absorption solaire"@fr ;
+    rdfs:comment "Share of the sunlight hitting the outer face that the element absorbs (0 white, 1 black): it warms the outside of walls and roofs."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:UNITLESS ;
+    cdom:quantityKind quantitykind:DimensionlessRatio ;
+    cdom:appliesToIfcClass "IfcWall" , "IfcSlab" , "IfcRoof" ;
+    skos:altLabel "solar absorption coefficient"@en , "surface absorptivity"@en , "absorptivité solaire"@fr , "facteur d'absorption"@fr .
+
+cdom:ShadingFactor
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Shading factor"@en , "Facteur d'ombrage"@fr ;
+    rdfs:comment "Share of the sun that still reaches the window once blinds, overhangs and obstacles are counted (1 no shading, 0 fully shaded)."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:UNITLESS ;
+    cdom:quantityKind quantitykind:DimensionlessRatio ;
+    cdom:appliesToIfcClass "IfcWindow" ;
+    skos:altLabel "shading reduction factor"@en , "solar shading factor"@en , "facteur de protection solaire"@fr , "facteur d'occultation"@fr .
+
+cdom:NominalAirFlow
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Nominal air flow"@en , "Débit d'air nominal"@fr ;
+    rdfs:comment "Air the equipment blows into the room at rated conditions; with the cooling power it sets the supply-air temperature."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M3-PER-HR ;
+    cdom:quantityKind quantitykind:VolumeFlowRate ;
+    cdom:appliesToIfcClass "IfcUnitaryEquipment" , "IfcFan" , "IfcAirTerminal" ;
+    skos:altLabel "indoor unit air flow"@en , "rated air flow"@en , "fan air flow"@en , "débit d'air de l'unité intérieure"@fr , "débit de soufflage"@fr ;
+    cdom:appliesToCampusClass cdom:ThermalMachine .
+
+cdom:NormalLoadFactor
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Normal load factor"@en , "Taux de charge habituel"@fr ;
+    rdfs:comment "Share of its rated power the machine draws in normal use, while it runs (0.5: half its rated power)."@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:UNITLESS ;
+    cdom:quantityKind quantitykind:DimensionlessRatio ;
+    skos:altLabel "usual load"@en , "typical load factor"@en , "duty factor"@en , "charge habituelle"@fr , "taux de charge normal"@fr ;
+    cdom:appliesToCampusClass cdom:TestingMachine , cdom:MachineTool , cdom:ElectricalMachine , cdom:ITEquipment , cdom:RotatingMachine .
+
+cdom:HeatReleaseFraction
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Heat released into the room"@en , "Part de chaleur dégagée dans la pièce"@fr ;
+    rdfs:comment "Share of the machine's electricity that ends up as heat in its room (1: all of it; less when a water circuit or an exhaust takes heat away)."@en ;
+    cdom:categoryLink cdom:HasThermalBasedProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:UNITLESS ;
+    cdom:quantityKind quantitykind:DimensionlessRatio ;
+    skos:altLabel "heat gain fraction"@en , "heat dissipation to room"@en , "fraction de chaleur dégagée"@fr , "part dissipée dans le local"@fr ;
+    cdom:appliesToCampusClass cdom:TestingMachine , cdom:MachineTool , cdom:ElectricalMachine , cdom:ITEquipment , cdom:RotatingMachine .
+
+cdom:TemperatureUncertainty
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Temperature measurement uncertainty"@en , "Incertitude de mesure de température"@fr ;
+    rdfs:comment "Standard uncertainty (one standard deviation) of the sensor's temperature readings, in kelvin."@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:K ;
+    cdom:quantityKind quantitykind:TemperatureDifference ;
+    cdom:appliesToIfcClass "IfcSensor" ;
+    skos:altLabel "probe accuracy"@en , "temperature sensor accuracy"@en , "précision de la sonde"@fr , "précision du capteur de température"@fr .
+
+cdom:RelativeUncertainty
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Relative measurement uncertainty"@en , "Incertitude relative de mesure"@fr ;
+    rdfs:comment "Standard uncertainty of the sensor's readings as a share of the value (0.01: 1 %), for meters."@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:UNITLESS ;
+    cdom:quantityKind quantitykind:DimensionlessRatio ;
+    cdom:appliesToIfcClass "IfcSensor" , "IfcFlowMeter" ;
+    skos:altLabel "meter accuracy class"@en , "relative accuracy"@en , "classe de précision du compteur"@fr , "précision relative"@fr .
+
+cdom:IsExternal
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "External"@en , "Extérieur"@fr ;
+    rdfs:comment "True when the element is on the outside of the building envelope."@en ;
+    cdom:categoryLink cdom:HasStructuralProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcWall" , "IfcWindow" , "IfcDoor" , "IfcSpace" , "IfcSlab" , "IfcStair" , "IfcRailing" , "IfcRoof" ;
+    skos:altLabel "exterior"@en , "outside"@en , "facing outside"@en , "external element"@en , "en façade"@fr , "élément extérieur"@fr ;
+    cdom:sourceIfcProperty "Pset_WallCommon|IsExternal" , "Pset_WindowCommon|IsExternal" , "Pset_DoorCommon|IsExternal" , "Pset_SpaceCommon|IsExternal" , "Pset_SlabCommon|IsExternal" , "Pset_StairCommon|IsExternal" , "Pset_RailingCommon|IsExternal" , "Pset_RoofCommon|IsExternal" .
+
+cdom:AboveGround
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Above ground"@en , "Hors sol"@fr ;
+    rdfs:comment "True when the storey is above ground level."@en ;
+    cdom:categoryLink cdom:HasStructuralProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcBuildingStorey" ;
+    skos:altLabel "above grade"@en , "not a basement"@en , "au-dessus du sol"@fr ;
+    cdom:sourceIfcProperty "Pset_BuildingStoreyCommon|AboveGround" .
+
+cdom:EntranceLevel
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Entrance level"@en , "Niveau d'entrée"@fr ;
+    rdfs:comment "True when the storey holds the building's main entrance."@en ;
+    cdom:categoryLink cdom:HasAccessibilityProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcBuildingStorey" ;
+    skos:altLabel "main entrance floor"@en , "entrance storey"@en , "niveau de l'entrée principale"@fr ;
+    cdom:sourceIfcProperty "Pset_BuildingStoreyCommon|EntranceLevel" .
+
+cdom:LiftAvailable
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Has a lift"@en , "Dispose d'un ascenseur"@fr ;
+    rdfs:comment "True when the building has a lift, so its upper floors can be reached without stairs."@en ;
+    cdom:categoryLink cdom:HasAccessibilityProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcBuilding" ;
+    cdom:derivableFrom "a lift (beo:TransportElement) located in the building"@en ;
+    skos:altLabel "has elevator"@en , "has an elevator"@en , "lift available"@en , "a un ascenseur"@fr , "équipé d'un ascenseur"@fr ;
+    cdom:sourceIfcProperty "Pset_EHTP_Batiment|Ascenseur" .
+
+cdom:LevelsServed
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Levels served"@en , "Niveaux desservis"@fr ;
+    rdfs:comment "Number of storeys a lift stops at."@en ;
+    cdom:categoryLink cdom:HasAccessibilityProperty ;
+    cdom:valueDatatype xsd:integer ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcTransportElement" ;
+    skos:altLabel "floors served"@en , "number of stops"@en , "nombre d'arrêts"@fr ;
+    cdom:sourceIfcProperty "Pset_EHTP_Ascenseur|NiveauxDesservis" .
+
+cdom:OperationalStatus
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Operational status"@en , "État d'exploitation"@fr ;
+    rdfs:comment "Whether a building or an equipment is in operation, under construction or out of service. In a branch, a machine out of service is kept (not retired) but a simulation leaves it out."@en ;
+    cdom:categoryLink cdom:HasMaintenanceProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcBuilding" ;
+    skos:altLabel "status"@en , "operating status"@en , "in service"@en , "état"@fr , "statut"@fr ;
+    cdom:sourceIfcProperty "Pset_EHTP_Batiment|Etat" ;
+    cdom:valueScheme cdom:OperationalStatusValues ;
+    cdom:appliesToCampusClass cdom:LightingEquipment , cdom:AccessControlEquipment , cdom:Machine .
+
+cdom:ListedHeritage
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Listed heritage"@en , "Monument protégé"@fr ;
+    rdfs:comment "True when the building is protected as heritage, which constrains maintenance and alteration works."@en ;
+    cdom:categoryLink cdom:HasMaintenanceProperty ;
+    cdom:valueDatatype xsd:boolean ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:appliesToIfcClass "IfcBuilding" ;
+    skos:altLabel "landmarked"@en , "protected building"@en , "historic monument"@en , "heritage"@en , "patrimoine"@fr , "classé"@fr ;
+    cdom:sourceIfcProperty "Pset_BuildingCommon|IsLandmarked" .
+
+cdom:LampType
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Lamp type"@en , "Type de lampe"@fr ;
+    rdfs:comment "Technology of the light source of a luminaire: LED, high-pressure sodium, metal halide…"@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" ;
+    skos:altLabel "light source"@en , "kind of lamp"@en , "bulb type"@en , "source lumineuse"@fr , "type d'ampoule"@fr , "technologie d'éclairage"@fr ;
+    cdom:valueScheme cdom:LampTypeValues ;
+    cdom:appliesToCampusClass cdom:LightingEquipment .
+
+cdom:AccessMode
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Access mode"@en , "Mode d'accès"@fr ;
+    rdfs:comment "How the equipment is opened for a user: badge, licence plate recognition, ticket, remote control, intercom or by a guard. One state can list several modes."@en ;
+    cdom:categoryLink cdom:HasTechnicalProperty ;
+    cdom:valueDatatype xsd:string ;
+    cdom:defaultAccessLevel "Public" ;
+    skos:altLabel "opening mode"@en , "entry method"@en , "how to get in"@en , "mode d'ouverture"@fr , "moyen d'accès"@fr ;
+    cdom:valueScheme cdom:AccessModeValues ;
+    cdom:appliesToCampusClass cdom:AccessControlEquipment .
+
+# <<< generated: property catalogue
+
+
+cdom:SourceProperty
+    a owl:Class ; rdfs:subClassOf opm:Property ;
+    rdfs:label "Source property (unmapped)"@en , "Propriété source (non mappée)"@fr ;
+    rdfs:comment """A property imported from a data source (a GIS layer, a CSV file, an
+        IFC model) that has no cdom property kind. It is attached with
+        cdom:HasRelativeDataProperty, keeps the source field name as rdfs:label and
+        the dataset it comes from as cdom:sourceDataset; its states carry the value
+        in schema:value like any property (and qudt:unit when the source gives one).
+        It can be queried as it is and later promoted to a cdom property kind
+        (property_catalogue.yaml) when it needs synonyms, a unit or validation."""@en ;
+    cdom:categoryLink cdom:HasRelativeDataProperty ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:sourceDataset
+    a owl:DatatypeProperty ;
+    rdfs:label "source dataset"@en , "jeu de données source"@fr ;
+    rdfs:comment "The dataset the property comes from, e.g. the shapefile layer \"lampadaires\"."@en ;
+    rdfs:domain cdom:SourceProperty ;
+    rdfs:range xsd:string .
+
+cdom:IfcProperty
+    a owl:Class ; rdfs:subClassOf cdom:SourceProperty ;
+    rdfs:label "IFC property (unmapped)"@en , "Propriété IFC (non mappée)"@fr ;
+    rdfs:comment """A property imported from IFC that has no cdom property kind yet.
+        It is attached with cdom:HasRelativeDataProperty, keeps its IFC property
+        name as rdfs:label and its property set as cdom:sourcePropertySet, so it
+        can be queried and later promoted to a cdom property kind."""@en ;
+    cdom:categoryLink cdom:HasRelativeDataProperty ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:sourcePropertySet
+    a owl:DatatypeProperty ;
+    rdfs:label "source property set"@en , "jeu de propriétés source"@fr ;
+    rdfs:comment "The IFC property set the property comes from, e.g. Pset_WallCommon."@en ;
+    rdfs:domain cdom:IfcProperty ;
+    rdfs:range xsd:string .
+
+
+
+
+cdom:AccessLevel
+    a rdfs:Datatype ;
+    rdfs:label "Access level"@en , "Niveau d'accès"@fr ;
+    rdfs:comment """The three access levels: "Public" (anyone), "Restricted for users"
+        (campus members) and "Only for admins" (administrators)."""@en ;
+    owl:oneOf ( "Public" "Restricted for users" "Only for admins" ) .
+
+
+cdom:typeOfInformation
+    a owl:DatatypeProperty ;
+    rdfs:label "access level"@en , "niveau d'accès"@fr ;
+    rdfs:comment """The access level of an opm:Property instance: it applies to all
+        of its states, past and future. It can also be set on a digital twin
+        component to restrict the whole component and everything about it.
+        Effective access of a value:
+        - property level = typeOfInformation on the opm:Property instance, else
+          cdom:defaultAccessLevel on its property kind class, else
+          "Restricted for users" (safe fallback, never "Public");
+        - if the component also sets typeOfInformation, the stricter of the two
+          applies (Public < Restricted for users < Only for admins).
+        Level of a component: its own typeOfInformation, else the
+        cdom:defaultAccessLevel of its class (or a superclass), else none (public);
+        a component is hidden when it, or anything it is located on, in or part of,
+        has a level the reader may not read.
+        It is not set on states."""@en ;
+    rdfs:range cdom:AccessLevel .
+
+cdom:defaultAccessLevel
+    a owl:AnnotationProperty ;
+    rdfs:label "default access level"@en , "niveau d'accès par défaut"@fr ;
+    rdfs:comment """The access level that applies to every instance of a class unless the
+        instance sets cdom:typeOfInformation. Values: "Public", "Restricted for users",
+        "Only for admins".
+        - On a property kind (an opm:Property subclass): the level of its values.
+        - On a component class (a bot:Element or bot:Zone subclass): the level of the
+          components of that class or of any subclass (no reasoning needed: the API
+          follows rdfs:subClassOf). A component's own cdom:typeOfInformation overrides
+          it, both ways: a sensor marked "Public" is public even though sensors are
+          restricted. Components located on, in or as part of a hidden component are
+          hidden too (a machine's parts, a sensor hosted by a machine).
+        Never inferred into data: the API reads it at query time, so a new sensor is
+        covered as soon as it is typed, whoever created it."""@en .
+
+# Access levels of whole components, by class (see cdom:defaultAccessLevel): what they
+# are, where they are, their parts and their readings are for signed-in members.
+# Single components can still be made public with cdom:typeOfInformation "Public".
+sosa:Sensor   cdom:defaultAccessLevel "Restricted for users" .
+cdom:Machine  cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:validFrom
+    a owl:DatatypeProperty ;
+    rdfs:label "valid from"@en , "valable depuis"@fr ;
+    rdfs:comment """Valid time (0.6.0): from when a state or a component holds on the
+        campus, included. Absent: the state's prov:generatedAtTime (it holds from when it
+        was recorded); for a dataset (cdom:TwinDataset), its dct:issued. Written when the two differ: a value entered after the fact, a
+        value planned for later, a branch's hypothesis. Record time stays in
+        prov:generatedAtTime, the moment the twin recorded it."""@en ;
+    rdfs:domain prov:Entity ;
+    rdfs:range xsd:dateTime .
+
+cdom:validUntil
+    a owl:DatatypeProperty ;
+    rdfs:label "valid until"@en , "valable jusqu'à"@fr ;
+    rdfs:comment """Valid time (0.6.0): until when a state or a component holds on the
+        campus, excluded (intervals are half-open, [validFrom, validUntil), so a state
+        and the next one meet without overlapping). Absent: the state's
+        prov:invalidatedAtTime, if any; else it still holds. For one property, the
+        states not retracted never overlap in valid time."""@en ;
+    rdfs:domain prov:Entity ;
+    rdfs:range xsd:dateTime .
+
+cdom:Correction
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Correction"@en , "Correction"@fr ;
+    rdfs:comment """An activity that retracts states: what they said was wrong, for any
+        time (0.6.0). A state invalidated by a correction (prov:wasInvalidatedBy) is left
+        out of every reading of the campus, past ones included, except when reading the
+        campus as recorded before the correction. Other invalidations only supersede: the
+        state still describes the campus during its valid time."""@en .
+
+cdom:ReasonOfInvalidation
+    a owl:DatatypeProperty ;
+    rdfs:label "reason of invalidation"@en , "motif d'invalidation"@fr ;
+    rdfs:comment """Why a component or state stopped being valid (demolition,
+        relocation, sensor failure, data correction…). Only meaningful together
+        with prov:invalidatedAtTime. Use prov:wasInvalidatedBy to point to the
+        activity that invalidated it."""@en ;
+    rdfs:domain prov:Entity ;
+    rdfs:range xsd:string .
+
+
+#################################################################
+#  Deprecated terms (kept so existing data and code can migrate)
+#################################################################
+
+# cdom:IsHostedBy
+#     a owl:ObjectProperty ;
+#     owl:deprecated true ;
+#     rdfs:label "is hosted by (deprecated)"@en ;
+#     rdfs:comment "Replaced by cdom:HasLocationProperty → cdom:HostingLocation → cdom:HostingLocationState."@en ;
+#     dct:isReplacedBy cdom:HasLocationProperty .
+
+# cdom:HostedByState
+#     a owl:Class ;
+#     owl:deprecated true ;
+#     rdfs:label "Hosted by state (deprecated)"@en ;
+#     rdfs:comment "Replaced by cdom:HostingLocationState."@en ;
+#     dct:isReplacedBy cdom:HostingLocationState .
+
+# cdom:HasSensorMeasurentState
+#     a owl:ObjectProperty ;
+#     owl:deprecated true ;
+#     rdfs:label "has sensor measurement state (deprecated, misspelt)"@en ;
+#     dct:isReplacedBy cdom:HasSensorMeasurementState .
+
+# cdom:HasGeometryRespresentation
+#     a owl:ObjectProperty ;
+#     owl:deprecated true ;
+#     rdfs:label "has geometry representation (deprecated, misspelt)"@en ;
+#     dct:isReplacedBy cdom:HasGeometryRepresentation .
+
+# cdom:HasBrandOrManufacturerData
+#     a owl:DatatypeProperty ;
+#     owl:deprecated true ;
+#     rdfs:label "brand or manufacturer (deprecated)"@en ;
+#     rdfs:comment """Replaced by cdom:HasTechnicalProperty → cdom:Manufacturer, so the
+#         value can carry an access level and a history."""@en ;
+#     dct:isReplacedBy cdom:HasTechnicalProperty .
+
+# cdom:HasManufacturerProperty (0.3.x, removed in 0.4.0)
+#     a owl:ObjectProperty ;
+#     owl:deprecated true ;
+#     rdfs:label "has manufacturer (deprecated)"@en ;
+#     rdfs:comment """cdom:Manufacturer is nameplate data like the model reference and is
+#         now attached with cdom:HasTechnicalProperty. Data still using the old link
+#         is reported by cdom:RetiredHasManufacturerPropertyShape."""@en ;
+#     dct:isReplacedBy cdom:HasTechnicalProperty .
+
+# cdom:InvalidatedBy
+#     a owl:DatatypeProperty ;
+#     owl:deprecated true ;
+#     rdfs:label "invalidated (deprecated)"@en ;
+#     rdfs:comment """Replaced by prov:invalidatedAtTime (when) and prov:wasInvalidatedBy
+#         (which activity). A boolean flag could contradict the timestamp."""@en ;
+#     dct:isReplacedBy prov:invalidatedAtTime .

@@ -1,0 +1,139 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dcat:   <http://www.w3.org/ns/dcat#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.9.0 (detection runs on a branch, cdom:onBranch); 0.7.2 (0.7.0 + hypothesis ranks, fitted end, excluded inputs, the method
+# hypothesis-simulation) - blocking shapes for faults (cdom-fault.ttl). SHACL Core only (enforced by the
+# triplestore at write time). Rules that need SPARQL (a mode that fits its component, an
+# explanation across a real interface, events in the right graph and period) are in
+# cdom-checks-fault.ttl.
+
+cdsh:FailureModeShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FailureMode ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ;
+                  sh:message "A failure mode has a label."@en ] ;
+    sh:property [ sh:path cdom:failureOf ; sh:minCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:message "A failure mode says which class of component it can happen to (cdom:failureOf)."@en ] ;
+    sh:property [ sh:path cdom:faultCategory ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "process" "sensor" "interface" "control" ) ;
+                  sh:message "Fault category: process, sensor, interface or control."@en ] ;
+    sh:property [ sh:path cdom:hasSymptom ; sh:minCount 1 ; sh:class cdom:Symptom ;
+                  sh:message "A failure mode has at least one symptom: how it shows in the data."@en ] .
+
+cdsh:SymptomShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Symptom ;
+    sh:property [ sh:path cdom:symptomQuantityKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:message "A symptom names one QUDT quantity kind."@en ] ;
+    sh:property [ sh:path cdom:symptomScope ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "self" "zone" "neighbour" "point" ) ;
+                  sh:message "Symptom scope: self, zone, neighbour or point."@en ] ;
+    sh:property [ sh:path cdom:symptomPattern ; sh:maxCount 1 ;
+                  sh:in ( "step-up" "step-down" "drift-up" "drift-down" "drift" "stuck" "noisier" "converge" ) ;
+                  sh:message "Symptom pattern: step-up, step-down, drift-up, drift-down, drift, stuck, noisier or converge."@en ] ;
+    sh:property [ sh:path cdom:symptomExpectation ; sh:maxCount 1 ; sh:in ( "present" "absent" ) ;
+                  sh:message "Symptom expectation: present (default) or absent."@en ] ;
+    sh:property [ sh:path cdom:symptomWeight ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
+                  sh:minInclusive 0 ; sh:maxInclusive 1 ;
+                  sh:message "A symptom's weight is between 0 and 1."@en ] ;
+    sh:property [ sh:path cdom:symptomTimeScale ; sh:maxCount 1 ; sh:datatype xsd:duration ] ;
+    sh:property [ sh:path cdom:throughPassage ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    # a present symptom has a pattern; an absent one needs none
+    sh:or ( [ sh:path cdom:symptomExpectation ; sh:hasValue "absent" ]
+            [ sh:path cdom:symptomPattern ; sh:minCount 1 ] ) ;
+    sh:message "A symptom expected present has a pattern (cdom:symptomPattern)."@en .
+
+cdsh:DetectionRunShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:DetectionRun ;
+    sh:property [ sh:path cdom:onBranch ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cdom:Branch ;
+                  sh:message "A detection run works on one branch (cdom:onBranch): the main branch (live) or a hypothetical one."@en ] ;
+    sh:property [ sh:path cdom:ofStudy ; sh:maxCount 1 ; sh:class cdom:Study ;
+                  sh:message "A detection run belongs to one study at most."@en ] ;
+    sh:property [ sh:path cdom:onProject ; sh:maxCount 0 ;
+                  sh:message "cdom:onProject is deprecated since 0.9.0: a detection run works on a branch (cdom:onBranch)."@en ] ;
+    sh:property [ sh:path cdom:withConfiguration ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cdom:DetectorConfiguration ;
+                  sh:message "A detection run has one configuration (cdom:withConfiguration)."@en ] ;
+    sh:property [ sh:path prov:startedAtTime ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path cdom:modelAsOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ;
+                  sh:message "A detection run records the state of the model it used (cdom:modelAsOf)."@en ] ;
+    sh:property [ sh:path dct:temporal ; sh:minCount 1 ; sh:maxCount 1 ; sh:node cdsh:RunPeriodShape ;
+                  sh:message "A detection run has the period of the measurements it used (dct:temporal), with a start and an end."@en ] .
+
+cdsh:RunPeriodShape
+    a sh:NodeShape ;
+    sh:property [ sh:path dcat:startDate ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dcat:endDate ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] .
+
+cdsh:DetectorConfigurationShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:DetectorConfiguration ;
+    sh:property [ sh:path cdom:detectionMethod ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "threshold" "residual-rules" "hypothesis-simulation" "forecast-band" ) ;
+                  sh:message "Detection method: threshold, residual-rules, hypothesis-simulation or forecast-band."@en ] ;
+    sh:property [ sh:path cdom:excludedInput ; sh:nodeKind sh:IRI ;
+                  sh:message "An excluded input is a class or a quantity kind (an IRI)."@en ] ;
+    sh:property [ sh:path cdom:usesTopology ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ;
+                  sh:message "A configuration says whether the detector uses the topology."@en ] ;
+    sh:property [ sh:path cdom:windowLength ; sh:maxCount 1 ; sh:datatype xsd:duration ] ;
+    sh:property [ sh:path cdom:persistence ; sh:maxCount 1 ; sh:datatype xsd:duration ] ;
+    sh:property [ sh:path cdom:residualThreshold ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path cdom:expectationModel ; sh:maxCount 1 ;
+                  sh:in ( "daily-profile" "regression" "thermal-model" "forecast" ) ;
+                  sh:message "Expectation model: daily-profile, regression, thermal-model or forecast."@en ] ;
+    sh:property [ sh:path cdom:detectorVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+                  sh:message "A configuration names the detector's version."@en ] .
+
+cdsh:FaultDetectionShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultDetection ;
+    sh:property [ sh:path prov:wasGeneratedBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cdom:DetectionRun ;
+                  sh:message "A detection comes from one detection run."@en ] ;
+    sh:property [ sh:path cdom:faultOn ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:message "A detection is on one component."@en ] ;
+    sh:property [ sh:path prov:generatedAtTime ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ;
+                  sh:message "A detection has the time it was produced (the record)."@en ] ;
+    sh:property [ sh:path cdom:validFrom ; sh:maxCount 1 ; sh:datatype xsd:dateTime ;
+                  sh:message "A detection is raised at one moment of its series (cdom 0.6.0)."@en ] ;
+    sh:property [ sh:path cdom:windowStart ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path cdom:windowStart ; sh:lessThan cdom:windowEnd ;
+                  sh:message "A detection's window ends after it starts."@en ] ;
+    sh:property [ sh:path cdom:fittedEnd ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path cdom:detectionStatus ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "open" "explained" "confirmed" "false-alarm" "cleared" ) ;
+                  sh:message "Detection status: open, explained, confirmed, false-alarm or cleared."@en ] ;
+    sh:property [ sh:path cdom:hasHypothesis ; sh:class cdom:FaultHypothesis ] ;
+    sh:property [ sh:path cdom:hasEvidence ; sh:minCount 1 ; sh:class cdom:FaultEvidence ;
+                  sh:message "A detection gives its evidence: the data points and what they showed."@en ] ;
+    sh:property [ sh:path cdom:explainedBy ; sh:class cdom:FaultDetection ] ;
+    sh:property [ sh:path cdom:viaInterface ; sh:class cdom:ZoneInterface ] ;
+    # explained <=> explainedBy
+    sh:or ( [ sh:and ( [ sh:path cdom:detectionStatus ; sh:hasValue "explained" ]
+                       [ sh:path cdom:explainedBy ; sh:minCount 1 ] ) ]
+            [ sh:and ( [ sh:not [ sh:path cdom:detectionStatus ; sh:hasValue "explained" ] ]
+                       [ sh:path cdom:explainedBy ; sh:maxCount 0 ] ) ] ) ;
+    sh:message "A detection is \"explained\" exactly when it names the detection it is a consequence of (cdom:explainedBy)."@en .
+
+cdsh:FaultHypothesisShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultHypothesis ;
+    sh:property [ sh:path cdom:hypothesisMode ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cdom:FailureMode ] ;
+    sh:property [ sh:path cdom:score ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
+                  sh:minInclusive 0 ; sh:maxInclusive 1 ;
+                  sh:message "A hypothesis has a score between 0 and 1."@en ] ;
+    sh:property [ sh:path cdom:hypothesisRank ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ;
+                  sh:message "A hypothesis's rank is an integer, 1 for the one retained."@en ] .
+
+cdsh:FaultEvidenceShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultEvidence ;
+    sh:property [ sh:path cdom:evidenceOn ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cdom:SensorMeasurement ] ;
+    sh:property [ sh:path cdom:observedPattern ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "normal" "step-up" "step-down" "drift-up" "drift-down" "drift" "stuck" "noisier" "converge" ) ] ;
+    sh:property [ sh:path cdom:residual ; sh:maxCount 1 ; sh:datatype xsd:decimal ] .

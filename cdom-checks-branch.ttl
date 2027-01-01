@@ -1,0 +1,107 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.9.0 - checks of branches that need SPARQL (SHACL-SPARQL): not loaded in GraphDB,
+# run by the consistency report.
+
+cdsh:branchPrefixes
+    sh:declare [ sh:prefix "cdom" ; sh:namespace "https://digital_twin.org/campusDomain#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "dcat" ; sh:namespace "http://www.w3.org/ns/dcat#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "opm"  ; sh:namespace "https://w3id.org/opm#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .
+
+cdsh:OneMainBranchCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:MainBranch ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:branchPrefixes ;
+        sh:message "Another main branch exists ({?other}): the twin holds one campus in force."@en ;
+        sh:select """SELECT $this ?other WHERE {
+            ?other a cdom:MainBranch .
+            FILTER (?other != $this)
+        }""" ;
+    ] .
+
+cdsh:LineageReachesMainCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:HypotheticalBranch ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:branchPrefixes ;
+        sh:message "The branch's lineage does not end at the main branch (a cycle, or a missing parent)."@en ;
+        sh:select """SELECT $this WHERE {
+            FILTER NOT EXISTS { $this cdom:branchOf+ ?main . ?main a cdom:MainBranch . }
+        }""" ;
+    ] .
+
+cdsh:DeltaIsOwnGraphCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:HypotheticalBranch ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:branchPrefixes ;
+        sh:message "The branch's delta graph {?g} is also a graph of {?other}: a branch writes only to its own delta."@en ;
+        sh:select """SELECT $this ?g ?other WHERE {
+            $this cdom:deltaGraph ?g .
+            ?other cdom:baseGraph|cdom:editGraph|cdom:deltaGraph ?g .
+            FILTER (?other != $this)
+        }""" ;
+    ] .
+
+cdsh:PinAfterBranchingCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:HypotheticalBranch ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:branchPrefixes ;
+        sh:message "The branch's pin ({?pin}) is before it branched ({?at}): a rebase only moves it later."@en ;
+        sh:select """SELECT $this ?pin ?at WHERE {
+            $this cdom:baseRecordedAsOf ?pin ; cdom:branchedAt ?at .
+            FILTER (?pin < ?at)
+        }""" ;
+    ] .
+
+cdsh:DeltaStateTimeCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:HypotheticalBranch ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:branchPrefixes ;
+        sh:message "State {?state} in the delta has no prov:generatedAtTime: the branch view cannot place it in time."@en ;
+        sh:select """SELECT $this ?state WHERE {
+            $this cdom:deltaGraph ?g .
+            GRAPH ?g { ?state a ?cls . FILTER NOT EXISTS { ?state prov:generatedAtTime ?t } }
+            ?cls rdfs:subClassOf* opm:PropertyState .
+        }""" ;
+    ] .
+
+cdsh:DeltaStateNotCurrentCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:HypotheticalBranch ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:branchPrefixes ;
+        sh:message "State {?state} in the delta is typed opm:CurrentPropertyState: a delta state is never current on the live campus; the read rule decides from its times."@en ;
+        sh:select """SELECT $this ?state WHERE {
+            $this cdom:deltaGraph ?g .
+            GRAPH ?g { ?state a opm:CurrentPropertyState }
+        }""" ;
+    ] .
+
+cdsh:NoRunResultInBranchCatalogueCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Branch ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:branchPrefixes ;
+        sh:message "{?result} is in a branch's catalogue: simulation results are not states of the campus, they stay with their run and study."@en ;
+        sh:select """SELECT $this ?result WHERE {
+            $this dcat:dataset ?result .
+            VALUES ?cls { cdom:SimulationResult cdom:ExportedSeries }
+            ?result a ?cls .
+        }""" ;
+    ] .

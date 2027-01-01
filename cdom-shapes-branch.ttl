@@ -1,0 +1,182 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dcat:   <http://www.w3.org/ns/dcat#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.9.0 - blocking shapes for branches (cdom-branch.ttl). SHACL Core only (enforced by
+# the triplestore at write time). Expects RDFS inference over the schema (a
+# cdom:MainBranch is a cdom:Branch). Rules that need SPARQL (one main branch, a delta that
+# is no other branch's graph, the times of a delta's states, no cycle in the lineage) are
+# in cdom-checks-branch.ttl.
+
+cdsh:BranchShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Branch ;
+    sh:property [
+        sh:path dct:title ;
+        sh:minCount 1 ;
+        sh:message "A branch has a title."@en ;
+    ] ;
+    sh:property [
+        sh:path dct:identifier ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A branch has one key (dct:identifier): the one the services and the URLs use."@en ;
+    ] ;
+    sh:property [
+        sh:path dcat:dataset ;
+        sh:class cdom:TwinDataset ;
+        sh:message "A branch's datasets are cdom:TwinDataset."@en ;
+    ] ;
+    sh:xone (
+        [ sh:class cdom:MainBranch ]
+        [ sh:class cdom:HypotheticalBranch ]
+    ) ;
+    sh:message "A branch is either the main branch or a hypothetical branch."@en .
+
+cdsh:MainBranchShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:MainBranch ;
+    sh:property [
+        sh:path cdom:baseGraph ;
+        sh:minCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "The main branch names its base graphs (the conversion's graph(s) and the edit graph)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:editGraph ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "The main branch has one edit graph, where change sets write."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:deltaGraph ; sh:maxCount 0 ;
+        sh:message "The main branch has no delta: it is edited in its edit graph."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:branchOf ; sh:maxCount 0 ;
+        sh:message "The main branch derives from no other branch."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:branchStatus ; sh:maxCount 0 ;
+        sh:message "The main branch has no status: it is the campus in force."@en ;
+    ] .
+
+cdsh:HypotheticalBranchShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:HypotheticalBranch ;
+    sh:property [
+        sh:path cdom:branchOf ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class cdom:Branch ;
+        sh:message "A hypothetical branch derives from one branch (cdom:branchOf)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:deltaGraph ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A hypothetical branch has one delta graph (the IRI of a named graph)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:baseGraph ; sh:maxCount 0 ;
+        sh:message "Only the main branch has base graphs; a hypothetical branch writes to its delta."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:branchedAt ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A hypothetical branch has one branch time (xsd:dateTime)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:baseRecordedAsOf ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A branch reads its parent as recorded at one instant at most (cdom:baseRecordedAsOf, its pin; none: its branch time)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:branchedAfter ;
+        sh:maxCount 1 ;
+        sh:class prov:Activity ;
+        sh:message "A branch was derived after at most one activity of its parent."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:branchStatus ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "open" "proposed" "merged" "abandoned" ) ;
+        sh:message "A branch's status is open, proposed, merged or abandoned."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:mergedBy ;
+        sh:maxCount 1 ;
+        sh:class cdom:Merge ;
+        sh:message "A branch is merged by one merge activity."@en ;
+    ] ;
+    sh:property [
+        sh:path dcat:dataset ;
+        sh:not [ sh:class cdom:ObservationDataset ] ;
+        sh:message "A hypothetical branch has no observations: measured series are the real campus's, in the main branch's catalogue."@en ;
+    ] ;
+    # merged <=> it has its merge
+    sh:or (
+        [ sh:not [ sh:path cdom:branchStatus ; sh:hasValue "merged" ] ]
+        [ sh:path cdom:mergedBy ; sh:minCount 1 ]
+    ) ;
+    sh:or (
+        [ sh:path cdom:branchStatus ; sh:hasValue "merged" ]
+        [ sh:path cdom:mergedBy ; sh:maxCount 0 ]
+    ) ;
+    sh:message "A merged branch has its merge (cdom:mergedBy), and only a merged branch has one."@en .
+
+# The services of this version handle one level: a hypothetical branch derives from the
+# main branch. The ontology allows more (cdom:branchOf ranges over cdom:Branch); remove this
+# shape from the SHACL graph once the query helper reads a lineage recursively.
+cdsh:BranchOfMainShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:HypotheticalBranch ;
+    sh:property [
+        sh:path cdom:branchOf ;
+        sh:class cdom:MainBranch ;
+        sh:message "This version of the services derives a branch from the main branch only (one level)."@en ;
+    ] .
+
+cdsh:MergeShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Merge ;
+    sh:property [
+        sh:path cdom:changeSet ;
+        sh:minCount 1 ;
+        sh:message "A merge names the change set that applied it."@en ;
+    ] ;
+    sh:property [
+        sh:path prov:endedAtTime ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A merge has its end time."@en ;
+    ] .
+
+cdsh:RebaseShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Rebase ;
+    sh:property [
+        sh:path cdom:rebaseOf ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class cdom:HypotheticalBranch ;
+        sh:message "A rebase moves the pin of one hypothetical branch (cdom:rebaseOf)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:toRecordedAsOf ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A rebase says where the pin moved to (cdom:toRecordedAsOf)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:fromRecordedAsOf ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:lessThan cdom:toRecordedAsOf ;
+        sh:message "A rebase moves the pin later: from before to after."@en ;
+    ] .

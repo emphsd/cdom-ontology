@@ -1,0 +1,928 @@
+# cdom property catalogue — the one file to edit.
+#
+#   python build_catalogue.py property_catalogue.yaml out/
+#
+# generates:
+#   cdom.ttl               (with a third argument) your cdom.ttl with the generated block merged in
+#   cdom-properties.ttl    the generated block alone (property kinds, category links, annotations)
+#   cdom-vocab.ttl         controlled values (SKOS) with their raw IFC spellings as hidden labels
+#   cdom-shapes.ttl        SHACL: datatype, allowed values, ranges of every property kind
+#   cdom-mapping.json      converter mapping (extends "base"): kinds + by_pset_property
+#
+# Conventions follow cdom.ttl: a property kind is a class (PascalCase) under opm:Property,
+# reached from a component by its category link predicate (cdom:categoryLink), TWO_HOP pattern,
+# value in schema:value of the current state. Existing cdom kinds are reused (existing: true):
+# only their mapping and extra labels are generated, never a second definition.
+#
+# value_kind: boolean | quantity | count | enumeration | identifier | code | text
+# applies_to: IFC classes of the components that carry the kind (cdom:appliesToIfcClass)
+# Leave both out for a kind any component may carry (CampusCode, Manufacturer…): a scope
+# makes the assistant refuse the kind on other classes.
+# applies_to_class: cdom classes, for components that do not come from IFC (GIS imports,
+#             editor additions): StreetLight, AccessBarrier… (cdom:appliesToCampusClass). Also
+#             allowed on existing kinds and on a scheme (every value applies to the class).
+# unit:       QUDT unit of the normalised value (documentation, shapes); the converter takes the
+#             unit from the IFC project units and the normaliser converts to this one
+# access:     cdom:defaultAccessLevel ("Public" | "Restricted for users" | "Only for admins")
+# range:      [min, max] checked by the shapes (quantities and counts are >= 0 by default)
+#
+# Synonyms (altLabels) are what the KGQA resolver matches words against, so each one must
+# point to ONE term: no synonym shared with another kind, a class (Room, Hall…) or a value
+# of a vocabulary. build_catalogue.py refuses duplicates. Prefer "has a lift" to "lift":
+# a bare noun belongs to the thing (the lift element), not to the property about it.
+
+meta:
+  ontology_iri: "https://digital_twin.org/campusDomain/properties"
+  imports: "https://digital_twin.org/campusDomain#"   # cdom.ttl's ontology IRI
+  version: "0.4.2"
+  mapping_id: cdom-map
+  mapping_extends: base
+
+# Category = link predicate. existing: declared in cdom.ttl already.
+categories:
+  HasID:                    { existing: true }
+  HasSpecialUseProperty:    { existing: true }
+  HasOccupancyProperty:     { existing: true }
+  HasAccessibilityProperty: { existing: true }
+  HasThermalBasedProperty:  { existing: true }
+  HasMaintenanceProperty:   { existing: true }
+  HasTechnicalProperty:     { existing: true }
+  HasDimensionProperty:
+    label: { en: "has dimension", fr: "a pour dimension" }
+    comment: "Relates a component to a size: length, height, width, area, angle, number of steps or storeys."
+  HasSafetyProperty:
+    label: { en: "has safety property", fr: "a pour propriété de sécurité" }
+    comment: "Relates a component to a safety characteristic: fire resistance, evacuation, smoke control, headroom, non-slip surface."
+  HasStructuralProperty:
+    label: { en: "has construction property", fr: "a pour propriété constructive" }
+    comment: "Relates a component to how it is built: its structural role, its construction type (roof type) and where it sits in the building (outside or inside, above ground)."
+
+properties:
+
+  # ------------------------------------------------------------ identification
+  - kind: CampusCode
+    existing: true
+    link: HasID
+    value_kind: identifier
+    sources:
+      - Pset_BuildingCommon|BuildingID
+      - Pset_SpaceCommon|Reference          # rooms: "B01-RDC-001" is the room code
+    extra_altLabels: { en: [building id, building number, room reference] }
+
+  - kind: ModelReference
+    existing: true
+    link: HasTechnicalProperty
+    value_kind: identifier
+    sources:
+      - Pset_DoorCommon|Reference
+      - Pset_WindowCommon|Reference
+      - Pset_WallCommon|Reference
+      - Pset_SlabCommon|Reference
+      - Pset_ColumnCommon|Reference
+      - Pset_BeamCommon|Reference
+      - Pset_FootingCommon|Reference
+      - Pset_TransportElementCommon|Reference
+    extra_altLabels: { en: [type reference, type code, catalogue reference], fr: [référence de type] }
+
+  - kind: Manufacturer                      # 0.4.0: link moved from HasManufacturerProperty
+    existing: true
+    link: HasTechnicalProperty
+    value_kind: identifier
+    sources:
+      - Pset_ManufacturerTypeInformation|Manufacturer
+
+  # ------------------------------------------------------------ use and type
+  - kind: SpecialUse
+    existing: true
+    link: HasSpecialUseProperty
+    value_kind: enumeration
+    scheme: SpecialUseValues
+    sources:
+      - Pset_SpaceOccupancyRequirements|OccupancyType
+      - Pset_BuildingCommon|OccupancyType
+    extra_altLabels: { en: [occupancy type, room type, space type] }
+
+  - kind: UsageDescription
+    link: HasSpecialUseProperty
+    label: { en: "Usage description", fr: "Description de l'usage" }
+    altLabels: { en: [uses, activities held, what is done there], fr: [activités, utilisation] }
+    comment: "Free description of the activities held in a space; several uses joined with \" + \" (e.g. \"Cours + Examen + Tp\")."
+    value_kind: text
+    applies_to: [IfcSpace]
+    sources: [Pset_EHTP_Espace|Usage]
+
+  - kind: CirculationSpace
+    link: HasSpecialUseProperty
+    label: { en: "Circulation space", fr: "Espace de circulation" }
+    altLabels: { en: [is circulation, circulation area, is a corridor], fr: [est une circulation, espace de dégagement] }
+    comment: "True when the space is a corridor, hall or other circulation area."
+    value_kind: boolean
+    applies_to: [IfcSpace]
+    derivable: "SpecialUse = Circulation"
+    sources: [Pset_EHTP_Espace|Circulation]
+
+  - kind: ResidentGender
+    link: HasSpecialUseProperty
+    label: { en: "Resident gender", fr: "Genre des résidents" }
+    altLabels: { en: [gender, boys or girls, reserved for], fr: [genre, réservé aux] }
+    comment: "Which residents a dormitory building is reserved for."
+    value_kind: enumeration
+    scheme: ResidentGenderValues
+    applies_to: [IfcBuilding]
+    sources: [Pset_EHTP_Batiment|Genre]
+
+  - kind: FurnitureKind
+    link: HasSpecialUseProperty
+    label: { en: "Furniture kind", fr: "Type de mobilier" }
+    altLabels: { en: [kind of furniture, type of furniture, what furniture it is], fr: [nature du mobilier, sorte de meuble] }
+    comment: "What a piece of furniture is: chair, office desk, bed, laboratory bench… Written by the cdom producer from the IFC name of the furniture (\"Chaise\" → Chair, see element_classes), else from its IFC PredefinedType (CHAIR → Seating), never from a property set."
+    value_kind: enumeration
+    scheme: FurnitureKindValues
+    applies_to: [IfcFurniture, IfcFurnishingElement, IfcSystemFurnitureElement]
+
+  - kind: RoofType
+    link: HasStructuralProperty
+    label: { en: "Roof type", fr: "Type de toiture" }
+    altLabels: { en: [type of roof, kind of roof], fr: [type toiture, nature de la toiture] }
+    comment: "Kind of roof (flat terrace roof, pitched roof…)."
+    value_kind: enumeration
+    scheme: RoofTypeValues
+    applies_to: [IfcRoof]
+    sources: [Pset_EHTP_Toiture|TypeToiture]
+
+  # ------------------------------------------------------------ dimensions
+  - kind: NetFloorArea
+    link: HasDimensionProperty
+    label: { en: "Net floor area", fr: "Surface utile" }
+    altLabels: { en: [net area, usable area, floor area, area, surface, size, how big], fr: [surface, superficie, surface nette] }
+    comment: "Usable floor area inside the walls."
+    value_kind: quantity
+    unit: M2
+    quantity_kind: Area
+    applies_to: [IfcSpace, IfcBuildingStorey, IfcBuilding]
+    sources:
+      - Pset_SpaceCommon|NetPlannedArea
+      - Pset_BuildingStoreyCommon|NetPlannedArea
+      - Pset_BuildingCommon|NetPlannedArea
+      - Qto_SpaceBaseQuantities|NetFloorArea
+
+  - kind: GrossFloorArea
+    link: HasDimensionProperty
+    label: { en: "Gross floor area", fr: "Surface hors œuvre" }
+    altLabels: { en: [gross area, total area, built area], fr: [surface brute, surface totale] }
+    comment: "Floor area measured to the outside of the walls."
+    value_kind: quantity
+    unit: M2
+    quantity_kind: Area
+    applies_to: [IfcSpace, IfcBuildingStorey, IfcBuilding]
+    sources:
+      - Pset_SpaceCommon|GrossPlannedArea
+      - Pset_BuildingStoreyCommon|GrossPlannedArea
+      - Pset_BuildingCommon|GrossPlannedArea
+      - Qto_SpaceBaseQuantities|GrossFloorArea
+
+  - kind: ProjectedArea
+    link: HasDimensionProperty
+    label: { en: "Projected area", fr: "Surface projetée" }
+    altLabels: { en: [roof area, plan area, footprint area], fr: [surface de toiture, emprise] }
+    comment: "Area of the element seen from above (a roof's area in plan)."
+    value_kind: quantity
+    unit: M2
+    quantity_kind: Area
+    applies_to: [IfcRoof]
+    sources: [Pset_RoofCommon|ProjectedArea]
+
+  - kind: OutlineArea
+    link: HasDimensionProperty
+    label: { en: "Outline area", fr: "Surface du contour" }
+    altLabels: { en: [zone area, outdoor area, land area], fr: [surface de la zone, superficie de la zone, aire de la zone] }
+    comment: "Area enclosed by the zone's drawn outline, in plan; computed from the outline and recomputed when it changes."
+    value_kind: quantity
+    unit: M2
+    quantity_kind: Area
+    applies_to_class: [Vegetation, ParkingArea, SportsField]
+
+  - kind: OutlinePerimeter
+    link: HasDimensionProperty
+    label: { en: "Outline perimeter", fr: "Périmètre du contour" }
+    altLabels: { en: [perimeter, boundary length, fence length], fr: [périmètre, longueur de clôture, pourtour] }
+    comment: "Length of the zone's drawn outline, in plan; computed from the outline and recomputed when it changes."
+    value_kind: quantity
+    unit: M
+    quantity_kind: Length
+    applies_to_class: [Vegetation, ParkingArea, SportsField]
+
+  - kind: Height
+    link: HasDimensionProperty
+    label: { en: "Height", fr: "Hauteur" }
+    altLabels: { en: [height of the element, railing height], fr: [hauteur de l'élément, hauteur du garde-corps] }
+    comment: "Height of the element itself (e.g. a railing)."
+    value_kind: quantity
+    unit: M
+    quantity_kind: Height
+    applies_to: [IfcRailing]
+    applies_to_class: [LightingEquipment, AccessControlEquipment]
+    sources: [Pset_RailingCommon|Height]
+
+  - kind: ParapetHeight
+    link: HasDimensionProperty
+    label: { en: "Parapet height", fr: "Hauteur d'acrotère" }
+    altLabels: { en: [acroterion height, roof edge height, parapet], fr: [acrotère, hauteur acrotère] }
+    comment: "Height of the low wall around the edge of a roof."
+    value_kind: quantity
+    unit: M
+    quantity_kind: Height
+    applies_to: [IfcRoof]
+    sources: [Pset_EHTP_Toiture|HauteurAcrotere]
+
+  - kind: ClearHeight
+    link: HasDimensionProperty
+    label: { en: "Clear height", fr: "Hauteur libre" }
+    altLabels: { en: [internal height, inside height, car height], fr: [hauteur intérieure] }
+    comment: "Free inside height (e.g. of a lift car)."
+    value_kind: quantity
+    unit: M
+    quantity_kind: Height
+    applies_to: [IfcTransportElement]
+    sources: [Pset_TransportElementElevator|ClearHeight]
+
+  - kind: ClearWidth
+    link: HasDimensionProperty
+    label: { en: "Clear width", fr: "Largeur libre" }
+    altLabels: { en: [internal width, inside width, car width], fr: [largeur intérieure] }
+    comment: "Free inside width (e.g. of a lift car)."
+    value_kind: quantity
+    unit: M
+    quantity_kind: Width
+    applies_to: [IfcTransportElement]
+    sources: [Pset_TransportElementElevator|ClearWidth]
+
+  - kind: ClearDepth
+    link: HasDimensionProperty
+    label: { en: "Clear depth", fr: "Profondeur libre" }
+    altLabels: { en: [internal depth, inside depth, car depth], fr: [profondeur intérieure] }
+    comment: "Free inside depth (e.g. of a lift car)."
+    value_kind: quantity
+    unit: M
+    quantity_kind: Length
+    applies_to: [IfcTransportElement]
+    sources: [Pset_TransportElementElevator|ClearDepth]
+
+  - kind: PitchAngle
+    link: HasDimensionProperty
+    label: { en: "Pitch angle", fr: "Angle de pente" }
+    altLabels: { en: [slope, inclination, pitch, roof pitch], fr: [pente, inclinaison] }
+    comment: "Slope of a slab or roof from horizontal, in degrees."
+    value_kind: quantity
+    unit: DEG
+    quantity_kind: PlaneAngle
+    range: [0, 90]
+    applies_to: [IfcSlab]
+    sources: [Pset_SlabCommon|PitchAngle]
+
+  - kind: RiserHeight
+    link: HasDimensionProperty
+    label: { en: "Riser height", fr: "Hauteur de marche" }
+    altLabels: { en: [step height], fr: [hauteur de contremarche] }
+    comment: "Height of one step."
+    value_kind: quantity
+    unit: M
+    quantity_kind: Height
+    applies_to: [IfcStair, IfcStairFlight]
+    sources: [Pset_StairCommon|RiserHeight, Pset_StairFlightCommon|RiserHeight]
+
+  - kind: TreadLength
+    link: HasDimensionProperty
+    label: { en: "Tread length", fr: "Giron" }
+    altLabels: { en: [going, step depth], fr: [profondeur de marche] }
+    comment: "Horizontal depth of one step."
+    value_kind: quantity
+    unit: M
+    quantity_kind: Length
+    applies_to: [IfcStair, IfcStairFlight]
+    sources: [Pset_StairCommon|TreadLength, Pset_StairFlightCommon|TreadLength]
+
+  - kind: NumberOfRisers
+    link: HasDimensionProperty
+    label: { en: "Number of risers", fr: "Nombre de contremarches" }
+    altLabels: { en: [number of steps, step count, how many steps], fr: [nombre de marches] }
+    comment: "How many steps a stair or flight has."
+    value_kind: count
+    applies_to: [IfcStair, IfcStairFlight]
+    sources: [Pset_StairCommon|NumberOfRiser, Pset_StairFlightCommon|NumberOfRiser]
+
+  - kind: NumberOfTreads
+    link: HasDimensionProperty
+    label: { en: "Number of treads", fr: "Nombre de girons" }
+    altLabels: { en: [tread count], fr: [nombre de girons] }
+    comment: "How many treads a stair or flight has."
+    value_kind: count
+    applies_to: [IfcStair, IfcStairFlight]
+    sources: [Pset_StairCommon|NumberOfTreads, Pset_StairFlightCommon|NumberOfTreads]
+
+  - kind: NumberOfStoreys
+    link: HasDimensionProperty
+    label: { en: "Number of storeys", fr: "Nombre de niveaux" }
+    altLabels: { en: [number of floors, how many floors, storey count], fr: [nombre d'étages] }
+    comment: "How many storeys a building has."
+    value_kind: count
+    applies_to: [IfcBuilding]
+    derivable: "count of the building's storeys (bot:hasStorey)"
+    sources: [Pset_BuildingCommon|NumberOfStoreys]
+
+  # ------------------------------------------------------------ capacity and occupancy
+  - kind: PersonCapacity
+    link: HasOccupancyProperty
+    label: { en: "Capacity (people)", fr: "Capacité (personnes)" }
+    altLabels: { en: [capacity, how many people, number of places, number of beds, seats], fr: [capacité, places, nombre de lits] }
+    comment: "Maximum number of people a building (places, beds) or a lift holds."
+    value_kind: count
+    applies_to: [IfcBuilding, IfcTransportElement]
+    sources: [Pset_EHTP_Batiment|Capacite, Pset_TransportElementCommon|CapacityPeople]
+
+  - kind: LoadCapacity
+    link: HasOccupancyProperty
+    label: { en: "Load capacity", fr: "Charge maximale" }
+    altLabels: { en: [maximum load, weight capacity, rated load], fr: [charge nominale, charge utile] }
+    comment: "Maximum load a lift carries, in kilograms."
+    value_kind: quantity
+    unit: KiloGM
+    quantity_kind: Mass
+    applies_to: [IfcTransportElement]
+    sources: [Pset_TransportElementCommon|CapacityWeight]
+
+  - kind: OccupantCount
+    link: HasOccupancyProperty
+    label: { en: "Number of occupants", fr: "Nombre d'occupants" }
+    altLabels: { en: [occupants, planned occupants, occupancy number, how many people work there], fr: [effectif, occupants] }
+    comment: "Number of people a space is planned for."
+    value_kind: count
+    applies_to: [IfcSpace]
+    sources: [Pset_SpaceOccupancyRequirements|OccupancyNumber]
+
+  - kind: AreaPerOccupant
+    link: HasOccupancyProperty
+    label: { en: "Area per occupant", fr: "Surface par occupant" }
+    altLabels: { en: [space per person, density], fr: [surface par personne] }
+    comment: "Floor area available per planned occupant."
+    value_kind: quantity
+    unit: M2
+    quantity_kind: Area
+    applies_to: [IfcSpace]
+    derivable: "NetFloorArea / OccupantCount"
+    sources: [Pset_SpaceOccupancyRequirements|AreaPerOccupant]
+
+  # ------------------------------------------------------------ accessibility
+  - kind: WheelchairAccessible
+    link: HasAccessibilityProperty
+    label: { en: "Wheelchair accessible", fr: "Accessible PMR" }
+    altLabels: { en: [handicap accessible, disabled access, accessible for people with reduced mobility, step-free], fr: [accessible handicapés, PMR, accessibilité PMR] }
+    comment: "True when people with reduced mobility can use the element."
+    value_kind: boolean
+    applies_to: [IfcSpace, IfcDoor, IfcStair, IfcStairFlight]
+    sources:
+      - Pset_SpaceCommon|HandicapAccessible
+      - Pset_DoorCommon|HandicapAccessible
+      - Pset_StairCommon|HandicapAccessible
+      - Pset_StairFlightCommon|HandicapAccessible
+
+  - kind: PubliclyAccessible
+    link: HasAccessibilityProperty
+    label: { en: "Publicly accessible", fr: "Accessible au public" }
+    altLabels: { en: [open to the public, public access, open to visitors], fr: [ouvert au public, accès public] }
+    comment: "True when the space is open to the public, not restricted to staff or residents."
+    value_kind: boolean
+    applies_to: [IfcSpace]
+    sources: [Pset_SpaceCommon|PubliclyAccessible]
+
+  - kind: RoofAccessible
+    link: HasAccessibilityProperty
+    label: { en: "Roof accessible", fr: "Toiture accessible" }
+    altLabels: { en: [accessible roof, roof access, walkable roof], fr: [toit accessible, terrasse accessible] }
+    comment: "True when people can walk on the roof. On a building it repeats the value of its roof."
+    value_kind: boolean
+    applies_to: [IfcRoof, IfcBuilding]
+    sources: [Pset_EHTP_Toiture|Accessible, Pset_EHTP_Batiment|ToitureAccessible]
+
+  # ------------------------------------------------------------ safety (fire and users)
+  - kind: FireResistanceRating
+    link: HasSafetyProperty
+    label: { en: "Fire rating", fr: "Degré coupe-feu" }
+    altLabels: { en: [fire resistance, fire rated, fire resistance class], fr: [résistance au feu, classement feu, coupe-feu] }
+    comment: "Fire resistance class (EI30, REI60…). The normaliser also writes FireResistanceDuration."
+    value_kind: code
+    pattern: "^(R?E?I?W?M?)\\s*([0-9]+)$"
+    pattern_example: "EI30, REI 60"
+    applies_to: [IfcWall, IfcDoor]
+    sources: [Pset_WallCommon|FireRating, Pset_DoorCommon|FireRating]
+
+  - kind: FireResistanceDuration
+    link: HasSafetyProperty
+    label: { en: "Fire resistance duration", fr: "Durée de résistance au feu" }
+    altLabels: { en: [fire resistance minutes, minutes of fire resistance, fire resistance time], fr: [durée coupe-feu] }
+    comment: "Minutes of fire resistance, read from the fire rating (EI30 → 30)."
+    value_kind: quantity
+    unit: MIN
+    quantity_kind: Time
+    datatype: xsd:integer
+    applies_to: [IfcWall, IfcDoor]
+    derived_from: FireResistanceRating
+    sources: []
+
+  - kind: FireExit
+    link: HasSafetyProperty
+    label: { en: "Fire exit", fr: "Issue de secours" }
+    altLabels: { en: [emergency exit, escape route, evacuation route], fr: [sortie de secours, évacuation] }
+    comment: "True when the element is part of an emergency escape route."
+    value_kind: boolean
+    applies_to: [IfcDoor, IfcStair, IfcStairFlight, IfcTransportElement]
+    sources:
+      - Pset_DoorCommon|FireExit
+      - Pset_StairCommon|FireExit
+      - Pset_StairFlightCommon|FireExit
+      - Pset_TransportElementCommon|FireExit
+
+  - kind: SelfClosing
+    link: HasSafetyProperty
+    label: { en: "Self-closing", fr: "Ferme-porte" }
+    altLabels: { en: [door closer, closes automatically], fr: [fermeture automatique] }
+    comment: "True when the door closes by itself."
+    value_kind: boolean
+    applies_to: [IfcDoor]
+    sources: [Pset_DoorCommon|SelfClosing]
+
+  - kind: SmokeStop
+    link: HasSafetyProperty
+    label: { en: "Smoke stop", fr: "Pare-fumée" }
+    altLabels: { en: [smoke door, smoke barrier, smoke tight], fr: [porte pare-fumée] }
+    comment: "True when the door is designed to stop smoke."
+    value_kind: boolean
+    applies_to: [IfcDoor]
+    sources: [Pset_DoorCommon|SmokeStop]
+
+  - kind: FirefightingLift
+    link: HasSafetyProperty
+    label: { en: "Firefighting lift", fr: "Ascenseur pompiers" }
+    altLabels: { en: [fireman lift, firefighters elevator], fr: [ascenseur prioritaire pompiers] }
+    comment: "True when firefighters can use the lift during a fire."
+    value_kind: boolean
+    applies_to: [IfcTransportElement]
+    sources: [Pset_TransportElementElevator|FireFightingLift]
+
+  # ------------------------------------------------------------ safety
+  - kind: RequiredHeadroom
+    link: HasSafetyProperty
+    label: { en: "Required headroom", fr: "Échappée minimale" }
+    altLabels: { en: [minimum headroom, headroom, clearance above], fr: [hauteur libre minimale, échappée] }
+    comment: "Minimum free height required above the floor or the steps."
+    value_kind: quantity
+    unit: M
+    quantity_kind: Height
+    applies_to: [IfcSpace, IfcStair]
+    sources: [Pset_SpaceOccupancyRequirements|MinimumHeadroom, Pset_StairCommon|RequiredHeadroom]
+
+  - kind: NonSlipSurface
+    link: HasSafetyProperty
+    label: { en: "Non-slip surface", fr: "Surface antidérapante" }
+    altLabels: { en: [anti-slip, non skid], fr: [antidérapant] }
+    comment: "True when the steps have a non-slip finish."
+    value_kind: boolean
+    applies_to: [IfcStair]
+    sources: [Pset_StairCommon|HasNonSkidSurface]
+
+  # ------------------------------------------------------------ structure
+  - kind: LoadBearing
+    link: HasStructuralProperty
+    label: { en: "Load bearing", fr: "Porteur" }
+    altLabels: { en: [load-bearing, bearing wall, supporting element], fr: [élément porteur, mur porteur] }
+    comment: "True when the element carries loads of the structure."
+    value_kind: boolean
+    access: Restricted for users
+    applies_to: [IfcWall, IfcColumn, IfcFooting, IfcBeam, IfcSlab]
+    sources:
+      - Pset_WallCommon|LoadBearing
+      - Pset_SlabCommon|LoadBearing
+      - Pset_ColumnCommon|LoadBearing
+      - Pset_BeamCommon|LoadBearing
+      - Pset_FootingCommon|LoadBearing
+
+  # ------------------------------------------------------------ envelope
+  - kind: ThermalTransmittance
+    link: HasThermalBasedProperty
+    label: { en: "Thermal transmittance (U-value)", fr: "Coefficient de transmission thermique (U)" }
+    altLabels: { en: [U-value, U value, thermal insulation, heat loss], fr: [coefficient U, isolation thermique] }
+    comment: "Heat flow through the element per m² and per kelvin of difference; lower insulates better."
+    value_kind: quantity
+    unit: W-PER-M2-K
+    quantity_kind: CoefficientOfHeatTransfer
+    applies_to: [IfcWindow, IfcWall]
+    sources: [Pset_WindowCommon|ThermalTransmittance, Pset_WallCommon|ThermalTransmittance]
+
+  - kind: GlazingAreaFraction
+    link: HasThermalBasedProperty
+    label: { en: "Glazing area fraction", fr: "Proportion vitrée" }
+    altLabels: { en: [glass ratio, glazed fraction, glass share], fr: [taux de vitrage] }
+    comment: "Share of the window area that is glass, from 0 to 1."
+    value_kind: quantity
+    unit: UNITLESS
+    quantity_kind: DimensionlessRatio
+    range: [0, 1]
+    applies_to: [IfcWindow]
+    sources: [Pset_WindowCommon|GlazingAreaFraction]
+
+  # ------------------------------------------------------------ thermal model inputs (0.4.1)
+  # What a room-level thermal model needs besides areas and U-values: how the room is cooled,
+  # how much outside air comes in, the heat released inside, the sun through the glass and
+  # the cooling equipment's capacity and efficiency. Design (nominal) values: a controller's
+  # live setpoint is a data point (cdom:pointKind "Setpoint"), not this property.
+  - kind: CoolingSetpoint
+    link: HasThermalBasedProperty
+    label: { en: "Cooling setpoint", fr: "Consigne de refroidissement" }
+    altLabels: { en: [cooling set point, air conditioning setpoint, target room temperature], fr: [consigne de climatisation, température de consigne, consigne de froid] }
+    comment: "Room temperature the cooling is designed to hold; above it the cooling equipment runs."
+    value_kind: quantity
+    unit: DEG_C
+    quantity_kind: Temperature
+    range: [10, 35]
+    applies_to: [IfcSpace]
+    sources: [Pset_SpaceThermalRequirements|SpaceTemperatureSummerMax]
+
+  - kind: AirChangeRate
+    link: HasThermalBasedProperty
+    label: { en: "Air change rate", fr: "Taux de renouvellement d'air" }
+    altLabels: { en: [air changes per hour, ACH, infiltration rate, outdoor air rate], fr: [renouvellement d'air, débit d'air neuf, taux d'infiltration] }
+    comment: "Outside air entering the room per hour, as a multiple of its volume: infiltration and ventilation together."
+    value_kind: quantity
+    unit: PER-HR
+    quantity_kind: InverseTime
+    range: [0, 20]
+    applies_to: [IfcSpace]
+
+  - kind: InternalGainDensity
+    link: HasThermalBasedProperty
+    label: { en: "Internal heat gains", fr: "Apports internes" }
+    altLabels: { en: [internal gains, internal heat load, equipment and lighting load], fr: [apports de chaleur internes, charges internes, gains internes] }
+    comment: "Heat released per m² of floor by lighting and small equipment when the room is in use. People are counted by OccupantCount and machines by their own power, not here."
+    value_kind: quantity
+    unit: W-PER-M2
+    quantity_kind: PowerPerArea
+    range: [0, 200]
+    applies_to: [IfcSpace]
+
+  - kind: SolarHeatGainCoefficient
+    link: HasThermalBasedProperty
+    label: { en: "Solar heat gain coefficient (g-value)", fr: "Facteur solaire (g)" }
+    altLabels: { en: [g-value, g value, SHGC, solar factor, solar transmittance], fr: [facteur solaire, coefficient g, transmission solaire] }
+    comment: "Share of the sunlight falling on the glazing that ends up as heat in the room, from 0 to 1; lower keeps the room cooler."
+    value_kind: quantity
+    unit: UNITLESS
+    quantity_kind: DimensionlessRatio
+    range: [0, 1]
+    applies_to: [IfcWindow]
+
+  - kind: CoolingCapacity
+    link: HasThermalBasedProperty
+    label: { en: "Cooling capacity", fr: "Puissance frigorifique" }
+    altLabels: { en: [rated cooling capacity, cooling power, refrigeration capacity], fr: [capacité frigorifique, puissance de refroidissement, puissance froid] }
+    comment: "Heat the equipment can remove from a room at rated conditions, in kilowatts (not the electricity it uses: that is RatedPower)."
+    value_kind: quantity
+    unit: KiloW
+    quantity_kind: Power
+    applies_to: [IfcUnitaryEquipment, IfcChiller]
+    applies_to_class: [ThermalMachine]
+
+  - kind: EnergyEfficiencyRatio
+    link: HasThermalBasedProperty
+    label: { en: "Energy efficiency ratio (EER)", fr: "Coefficient d'efficacité frigorifique (EER)" }
+    altLabels: { en: [EER, cooling efficiency, cooling COP], fr: [efficacité frigorifique, coefficient de performance froid] }
+    comment: "Heat removed divided by electricity used, at rated conditions: 3 means 1 kWh of electricity removes 3 kWh of heat."
+    value_kind: quantity
+    unit: UNITLESS
+    quantity_kind: DimensionlessRatio
+    range: [0, 15]
+    applies_to: [IfcUnitaryEquipment, IfcChiller]
+    applies_to_class: [ThermalMachine]
+
+  # thermal model inputs (0.4.2): what the study simulator used to assume in its code.
+  - kind: ArealHeatCapacity
+    link: HasThermalBasedProperty
+    label: { en: "Areal heat capacity (room side)", fr: "Capacité thermique surfacique (côté pièce)" }
+    altLabels: { en: [internal heat capacity, kappa value, thermal mass per area], fr: [capacité thermique interne, valeur kappa, inertie surfacique] }
+    comment: "Heat stored per square metre of the element's face and per kelvin, on the room side (EN ISO 13786, about the first 10 cm): what makes a room heat up slowly. Summed over a room's faces it gives the room's thermal mass."
+    value_kind: quantity
+    unit: KiloJ-PER-M2-K
+    range: [0, 500]
+    applies_to: [IfcWall, IfcSlab, IfcRoof, IfcDoor, IfcCovering]
+
+  - kind: SolarAbsorptance
+    link: HasThermalBasedProperty
+    label: { en: "Solar absorptance", fr: "Coefficient d'absorption solaire" }
+    altLabels: { en: [solar absorption coefficient, surface absorptivity], fr: [absorptivité solaire, facteur d'absorption] }
+    comment: "Share of the sunlight hitting the outer face that the element absorbs (0 white, 1 black): it warms the outside of walls and roofs."
+    value_kind: quantity
+    unit: UNITLESS
+    quantity_kind: DimensionlessRatio
+    range: [0, 1]
+    applies_to: [IfcWall, IfcSlab, IfcRoof]
+
+  - kind: ShadingFactor
+    link: HasThermalBasedProperty
+    label: { en: "Shading factor", fr: "Facteur d'ombrage" }
+    altLabels: { en: [shading reduction factor, solar shading factor], fr: [facteur de protection solaire, facteur d'occultation] }
+    comment: "Share of the sun that still reaches the window once blinds, overhangs and obstacles are counted (1 no shading, 0 fully shaded)."
+    value_kind: quantity
+    unit: UNITLESS
+    quantity_kind: DimensionlessRatio
+    range: [0, 1]
+    applies_to: [IfcWindow]
+
+  - kind: NominalAirFlow
+    link: HasThermalBasedProperty
+    label: { en: "Nominal air flow", fr: "Débit d'air nominal" }
+    altLabels: { en: [indoor unit air flow, rated air flow, fan air flow], fr: [débit d'air de l'unité intérieure, débit de soufflage] }
+    comment: "Air the equipment blows into the room at rated conditions; with the cooling power it sets the supply-air temperature."
+    value_kind: quantity
+    unit: M3-PER-HR
+    quantity_kind: VolumeFlowRate
+    range: [0, 100000]
+    applies_to: [IfcUnitaryEquipment, IfcFan, IfcAirTerminal]
+    applies_to_class: [ThermalMachine]
+
+  - kind: NormalLoadFactor
+    link: HasTechnicalProperty
+    label: { en: "Normal load factor", fr: "Taux de charge habituel" }
+    altLabels: { en: [usual load, typical load factor, duty factor], fr: [charge habituelle, taux de charge normal] }
+    comment: "Share of its rated power the machine draws in normal use, while it runs (0.5: half its rated power)."
+    value_kind: quantity
+    unit: UNITLESS
+    quantity_kind: DimensionlessRatio
+    range: [0, 1.5]
+    applies_to_class: [TestingMachine, MachineTool, ElectricalMachine, ITEquipment, RotatingMachine]
+
+  - kind: HeatReleaseFraction
+    link: HasThermalBasedProperty
+    label: { en: "Heat released into the room", fr: "Part de chaleur dégagée dans la pièce" }
+    altLabels: { en: [heat gain fraction, heat dissipation to room], fr: [fraction de chaleur dégagée, part dissipée dans le local] }
+    comment: "Share of the machine's electricity that ends up as heat in its room (1: all of it; less when a water circuit or an exhaust takes heat away)."
+    value_kind: quantity
+    unit: UNITLESS
+    quantity_kind: DimensionlessRatio
+    range: [0, 1]
+    applies_to_class: [TestingMachine, MachineTool, ElectricalMachine, ITEquipment, RotatingMachine]
+
+  - kind: TemperatureUncertainty
+    link: HasTechnicalProperty
+    label: { en: "Temperature measurement uncertainty", fr: "Incertitude de mesure de température" }
+    altLabels: { en: [probe accuracy, temperature sensor accuracy], fr: [précision de la sonde, précision du capteur de température] }
+    comment: "Standard uncertainty (one standard deviation) of the sensor's temperature readings, in kelvin."
+    value_kind: quantity
+    unit: K
+    quantity_kind: TemperatureDifference
+    range: [0, 10]
+    applies_to: [IfcSensor]
+
+  - kind: RelativeUncertainty
+    link: HasTechnicalProperty
+    label: { en: "Relative measurement uncertainty", fr: "Incertitude relative de mesure" }
+    altLabels: { en: [meter accuracy class, relative accuracy], fr: [classe de précision du compteur, précision relative] }
+    comment: "Standard uncertainty of the sensor's readings as a share of the value (0.01: 1 %), for meters."
+    value_kind: quantity
+    unit: UNITLESS
+    quantity_kind: DimensionlessRatio
+    range: [0, 1]
+    applies_to: [IfcSensor, IfcFlowMeter]
+
+  # ------------------------------------------------------------ construction and position
+  - kind: IsExternal
+    link: HasStructuralProperty
+    label: { en: "External", fr: "Extérieur" }
+    altLabels: { en: [exterior, outside, facing outside, external element], fr: [en façade, élément extérieur] }
+    comment: "True when the element is on the outside of the building envelope."
+    value_kind: boolean
+    applies_to: [IfcWall, IfcWindow, IfcDoor, IfcSpace, IfcSlab, IfcStair, IfcRailing, IfcRoof]
+    sources:
+      - Pset_WallCommon|IsExternal
+      - Pset_WindowCommon|IsExternal
+      - Pset_DoorCommon|IsExternal
+      - Pset_SpaceCommon|IsExternal
+      - Pset_SlabCommon|IsExternal
+      - Pset_StairCommon|IsExternal
+      - Pset_RailingCommon|IsExternal
+      - Pset_RoofCommon|IsExternal
+
+  - kind: AboveGround
+    link: HasStructuralProperty
+    label: { en: "Above ground", fr: "Hors sol" }
+    altLabels: { en: [above grade, not a basement], fr: [au-dessus du sol] }
+    comment: "True when the storey is above ground level."
+    value_kind: boolean
+    applies_to: [IfcBuildingStorey]
+    sources: [Pset_BuildingStoreyCommon|AboveGround]
+
+  - kind: EntranceLevel
+    link: HasAccessibilityProperty
+    label: { en: "Entrance level", fr: "Niveau d'entrée" }
+    altLabels: { en: [main entrance floor, entrance storey], fr: [niveau de l'entrée principale] }
+    comment: "True when the storey holds the building's main entrance."
+    value_kind: boolean
+    applies_to: [IfcBuildingStorey]
+    sources: [Pset_BuildingStoreyCommon|EntranceLevel]
+
+  # ------------------------------------------------------------ lifts (vertical access)
+  - kind: LiftAvailable
+    link: HasAccessibilityProperty
+    label: { en: "Has a lift", fr: "Dispose d'un ascenseur" }
+    altLabels: { en: [has elevator, has an elevator, lift available], fr: [a un ascenseur, équipé d'un ascenseur] }
+    comment: "True when the building has a lift, so its upper floors can be reached without stairs."
+    value_kind: boolean
+    applies_to: [IfcBuilding]
+    derivable: "a lift (beo:TransportElement) located in the building"
+    sources: [Pset_EHTP_Batiment|Ascenseur]
+
+  - kind: LevelsServed
+    link: HasAccessibilityProperty
+    label: { en: "Levels served", fr: "Niveaux desservis" }
+    altLabels: { en: [floors served, number of stops], fr: [nombre d'arrêts] }
+    comment: "Number of storeys a lift stops at."
+    value_kind: count
+    applies_to: [IfcTransportElement]
+    sources: [Pset_EHTP_Ascenseur|NiveauxDesservis]
+
+  # ------------------------------------------------------------ operation and protection
+  - kind: OperationalStatus
+    link: HasMaintenanceProperty
+    label: { en: "Operational status", fr: "État d'exploitation" }
+    altLabels: { en: [status, operating status, in service], fr: [état, statut] }
+    comment: "Whether a building or an equipment is in operation, under construction or out of service. In a branch, a machine out of service is kept (not retired) but a simulation leaves it out."
+    value_kind: enumeration
+    scheme: OperationalStatusValues
+    applies_to: [IfcBuilding]
+    applies_to_class: [LightingEquipment, AccessControlEquipment, Machine]
+    sources: [Pset_EHTP_Batiment|Etat]
+
+  - kind: ListedHeritage
+    link: HasMaintenanceProperty
+    label: { en: "Listed heritage", fr: "Monument protégé" }
+    altLabels: { en: [landmarked, protected building, historic monument, heritage], fr: [patrimoine, classé] }
+    comment: "True when the building is protected as heritage, which constrains maintenance and alteration works."
+    value_kind: boolean
+    applies_to: [IfcBuilding]
+    sources: [Pset_BuildingCommon|IsLandmarked]
+
+  # ------------------------------------------------------------ outdoor equipment (0.4.0)
+  # From GIS layers, not IFC: scoped with applies_to_class, filled by the GIS import mapping.
+  # Other columns of those layers stay cdom:SourceProperty until they are promoted here.
+  - kind: LampType
+    link: HasTechnicalProperty
+    label: { en: "Lamp type", fr: "Type de lampe" }
+    altLabels: { en: [light source, kind of lamp, bulb type], fr: [source lumineuse, type d'ampoule, technologie d'éclairage] }
+    comment: "Technology of the light source of a luminaire: LED, high-pressure sodium, metal halide…"
+    value_kind: enumeration
+    scheme: LampTypeValues
+    applies_to_class: [LightingEquipment]
+
+  - kind: AccessMode
+    link: HasTechnicalProperty
+    label: { en: "Access mode", fr: "Mode d'accès" }
+    altLabels: { en: [opening mode, entry method, how to get in], fr: [mode d'ouverture, moyen d'accès] }
+    comment: "How the equipment is opened for a user: badge, licence plate recognition, ticket, remote control, intercom or by a guard. One state can list several modes."
+    value_kind: enumeration
+    scheme: AccessModeValues
+    applies_to_class: [AccessControlEquipment]
+
+# Controlled values. `value` is what the normalised graph holds (schema:value), `raw` are the
+# spellings met in IFC files (hidden labels: the normaliser maps them to `value`).
+schemes:
+  SpecialUseValues:
+    label: { en: "Special uses", fr: "Usages" }
+    # Values are the ones the API already writes (normalise/rules.yaml, change sets): renaming
+    # one breaks the values already in the graph, so add new values rather than rename.
+    # Which concepts describe a whole building and which a space: the same kind carries both
+    # (Pset_BuildingCommon and Pset_SpaceOccupancyRequirements). Written as
+    # cdom:appliesToIfcClass on each concept and as two skos:Collections; a concept may be in both.
+    collections:
+      BuildingUses: { label: { en: "Building uses", fr: "Usages de bâtiment" }, applies_to: IfcBuilding,
+                      members: [Education, Dormitory, Housing, Service, Administrative, Infrastructure, Conference, Worship,
+                                Healthcare, Research, Sports, Library, Restaurant, Technical] }
+      SpaceUses:    { label: { en: "Space uses", fr: "Usages de local" }, applies_to: IfcSpace,
+                      members: [Bedroom, Office, Classroom, Laboratory, Reception, UtilityRoom, LectureHall, Kitchen, SnackBar,
+                                MeetingRoom, Restaurant, StudyRoom, ConferenceRoom, Bathroom, Circulation, Storage,
+                                ExaminationRoom, Technical, Stairwell, LiftShaft, ServiceShaft, Workshop, Library] }
+    concepts:
+      # --- spaces
+      Bedroom:          { value: "Bedroom",          fr: "Chambre",               raw: ["Chambre"],                alt: [dorm room] }
+      Office:           { value: "Office",           fr: "Bureau",                raw: ["Bureau"] }
+      Classroom:        { value: "Classroom",        fr: "Salle d'enseignement",  raw: ["Salle d'enseignement", "Salle de cours", "Salle de classe"], alt: [teaching room, lecture room] }
+      Laboratory:       { value: "Laboratory",       fr: "Laboratoire",           raw: ["Laboratoire", "Salle de TP"], alt: [lab] }
+      Reception:        { value: "Reception",        fr: "Accueil",               raw: ["Accueil"],                alt: [front desk, welcome desk] }
+      UtilityRoom:      { value: "Utility room",     fr: "Local",                 raw: ["Local"],                  alt: [premises, local] }
+      LectureHall:      { value: "Lecture hall",     fr: "Amphithéâtre",          raw: ["Amphithéâtre", "Amphi"],  alt: [amphitheatre, auditorium] }
+      Kitchen:          { value: "Kitchen",          fr: "Cuisine",               raw: ["Cuisine"] }
+      SnackBar:         { value: "Snack bar",        fr: "Buvette",               raw: ["Buvette", "Cafétéria"],   alt: [cafeteria, café] }
+      MeetingRoom:      { value: "Meeting room",     fr: "Salle de réunion",      raw: ["Salle de réunion"],       alt: [small meeting room] }
+      StudyRoom:        { value: "Study room",       fr: "Salle d'étude",         raw: ["Salle d'étude"],          alt: [reading room, study hall] }
+      ConferenceRoom:   { value: "Conference room",  fr: "Salle de conférence",   raw: ["Salle de conférence", "Salle du conseil"], alt: [conference hall] }
+      Bathroom:         { value: "Bathroom",         fr: "Sanitaires",            raw: ["Sanitaires", "Toilettes", "WC"], alt: [toilets, restroom, lavatory] }
+      Circulation:      { value: "Circulation",      fr: "Circulation",           raw: ["Circulation", "Couloir"], alt: [corridor, hallway] }
+      Storage:          { value: "Storage",          fr: "Stockage",              raw: ["Stockage", "Placard", "Rangement"], alt: [store room, cupboard] }
+      ExaminationRoom:  { value: "Examination room", fr: "Salle d'examen",        raw: ["Salle d'examen"],         alt: [exam hall] }
+      Stairwell:        { value: "Stairwell",        fr: "Cage d'escalier",       raw: ["Cage d'escalier"],        alt: [stair core, staircase enclosure] }
+      LiftShaft:        { value: "Lift shaft",       fr: "Gaine d'ascenseur",     raw: ["Gaine d'ascenseur"],      alt: [elevator shaft] }
+      ServiceShaft:     { value: "Service shaft",    fr: "Gaine technique",       raw: ["Gaine technique"],        alt: [duct shaft, technical shaft] }
+      Workshop:         { value: "Workshop",         fr: "Atelier",               raw: ["Atelier"] }
+      # --- spaces and buildings
+      Technical:        { value: "Technical",        fr: "Local technique",       raw: ["Local technique", "Technique"], alt: [technical room, plant room, mechanical room] }
+      Library:          { value: "Library",          fr: "Bibliothèque",          raw: ["Bibliothèque", "Médiathèque"], alt: [media library] }
+      Restaurant:       { value: "Restaurant",       fr: "Restaurant",            raw: ["Restaurant", "Cantine"],  alt: [canteen, dining hall] }
+      # --- buildings
+      Education:        { value: "Education",        fr: "Pédagogique",           raw: ["Pédagogique", "Enseignement"], alt: [teaching building, academic building] }
+      Dormitory:        { value: "Dormitory",        fr: "Résidence",             raw: ["Résidence", "Internat"],  alt: [student residence, hall of residence, dorm] }
+      Housing:          { value: "Housing",          fr: "Logement",              raw: ["Logement"],               alt: [dwelling, apartment, staff housing] }
+      Service:          { value: "Service",          fr: "Service",               raw: ["Service"],                alt: [services building] }
+      Administrative:   { value: "Administrative",   fr: "Administratif",         raw: ["Administratif", "Administration"], alt: [administration building] }
+      Infrastructure:   { value: "Infrastructure",   fr: "Infrastructure",        raw: ["Infrastructure"],         alt: [utilities building] }
+      Conference:       { value: "Conference",       fr: "Conférence",            raw: ["Conférence"],             alt: [conference centre] }
+      Worship:          { value: "Worship",          fr: "Culte",                 raw: ["Culte"],                  alt: [mosque, prayer room] }
+      Healthcare:       { value: "Healthcare",       fr: "Santé",                 raw: ["Santé", "Infirmerie"],    alt: [infirmary, medical centre] }
+      Research:         { value: "Research",         fr: "Recherche",             raw: ["Recherche"],              alt: [research building] }
+      Sports:           { value: "Sports",           fr: "Sport",                 raw: ["Sport", "Gymnase"],       alt: [gym, gymnasium, sports hall] }
+  ResidentGenderValues:
+    label: { en: "Resident genders", fr: "Genres des résidents" }
+    concepts:
+      Male:             { value: "Male",   fr: "Garçons", raw: ["Garçons", "Garcons", "Hommes"], alt: [boys, men] }
+      Female:           { value: "Female", fr: "Filles",  raw: ["Filles", "Femmes"],             alt: [girls, women] }
+  RoofTypeValues:
+    label: { en: "Roof types", fr: "Types de toiture" }
+    concepts:
+      FlatTerraceRoof:  { value: "Flat terrace roof", fr: "Toiture terrasse", raw: ["Toiture terrasse", "FLAT_ROOF"], alt: [flat roof, roof terrace] }
+      PitchedRoof:      { value: "Pitched roof",      fr: "Toiture inclinée", raw: ["Toiture inclinée", "GABLE_ROOF", "HIP_ROOF", "SHED_ROOF"], alt: [sloped roof, gable roof] }
+  OperationalStatusValues:
+    label: { en: "Operational statuses", fr: "États d'exploitation" }
+    concepts:
+      InOperation:       { value: "In operation",       fr: "En exploitation",   raw: ["En exploitation"],   alt: [operational, running] }
+      UnderConstruction: { value: "Under construction", fr: "En construction",   raw: ["En construction"],   alt: [being built, construction site] }
+      OutOfService:      { value: "Out of service",     fr: "Hors exploitation", raw: ["Hors exploitation"], alt: [not in use, disused, decommissioned] }
+  LampTypeValues:
+    label: { en: "Lamp types", fr: "Types de lampe" }
+    applies_to_class: [LightingEquipment]
+    concepts:
+      LED:                { value: "LED",                  fr: "LED",                      raw: ["LED", "Led", "DEL"], alt: [light emitting diode] }
+      HighPressureSodium: { value: "High-pressure sodium", fr: "Sodium haute pression",    raw: ["SHP", "Sodium HP", "Sodium", "NAHP", "HPS"], alt: [sodium lamp, orange light] }
+      MetalHalide:        { value: "Metal halide",         fr: "Iodures métalliques",      raw: ["IM", "Iodure", "MH", "CMH"], alt: [metal halide lamp] }
+      MercuryVapour:      { value: "Mercury vapour",       fr: "Vapeur de mercure",        raw: ["Ballon fluo", "BF", "HPL", "Mercure"], alt: [mercury lamp] }
+      CompactFluorescent: { value: "Compact fluorescent",  fr: "Fluocompacte",             raw: ["Fluo compacte", "FC", "CFL"], alt: [energy-saving bulb] }
+      Fluorescent:        { value: "Fluorescent tube",     fr: "Tube fluorescent",         raw: ["Fluo", "Tube fluo", "T5", "T8"], alt: [neon tube] }
+      Halogen:            { value: "Halogen",              fr: "Halogène",                 raw: ["Halogène"], alt: [halogen lamp] }
+  AccessModeValues:
+    label: { en: "Access modes", fr: "Modes d'accès" }
+    applies_to_class: [AccessControlEquipment]
+    concepts:
+      Badge:              { value: "Badge",                fr: "Badge",                    raw: ["Badge RFID", "Carte"], alt: [access card, RFID card, key card] }
+      PlateRecognition:   { value: "Plate recognition",    fr: "Lecture de plaque",        raw: ["LAPI", "ANPR", "Lecture plaque"], alt: [ANPR camera, number plate reading, licence plate recognition] }
+      Ticket:             { value: "Ticket",               fr: "Ticket",                   raw: ["Borne ticket"], alt: [parking ticket] }
+      RemoteControl:      { value: "Remote control",       fr: "Télécommande",             raw: ["Bip"], alt: [remote, clicker] }
+      Intercom:           { value: "Intercom",             fr: "Interphone",               raw: ["Visiophone"], alt: [call button, video intercom] }
+      Guard:              { value: "Guard",                fr: "Gardien",                  raw: ["Poste de garde", "Manuel"], alt: [security guard, opened by the guard] }
+  FurnitureKindValues:
+    label: { en: "Furniture kinds", fr: "Types de mobilier" }
+    # Every concept applies to furniture (cdom:appliesToIfcClass): "chairs" in a question is
+    # furniture whose kind is Chair. Broad concepts (Seating, Table, Desk…) group the specific
+    # ones (skos:broader) and are what the producer writes when only the IFC PredefinedType is
+    # known. ifc_names: IFC furniture names that mean the concept (matched ignoring case and
+    # accents, also as the start of a longer name: "Chaise:Chaise bois:1234"); they go to the
+    # converter mapping only, not to the labels (\"Bureau\" is also a room use).
+    # ifc_predefined: IfcFurnitureTypeEnum values, the fallback when no name matches.
+    applies_to: IfcFurniture
+    concepts:
+      # --- broad
+      Seating:            { value: "Seating",            fr: "Sièges",                    alt: [seating furniture],                               ifc_predefined: [CHAIR, SOFA] }
+      Table:              { value: "Table",              fr: "Table",                     alt: [tables],                                      ifc_predefined: [TABLE] }
+      Desk:               { value: "Desk",               fr: "Bureau (meuble)",           alt: [desks],                                       ifc_predefined: [DESK] }
+      StorageFurniture:   { value: "Storage furniture",  fr: "Meuble de rangement",       alt: [cabinet, shelving, shelves],                  ifc_predefined: [SHELF, FILECABINET, TECHNICALCABINET] }
+      Bed:                { value: "Bed",                fr: "Lit",                       alt: [beds],                                        ifc_predefined: [BED], ifc_names: ["Lit"] }
+      WallBoard:          { value: "Wall board",         fr: "Tableau mural",             alt: [whiteboard, blackboard, chalkboard],          ifc_names: ["Tableau mural", "Tableau blanc", "Tableau"] }
+      Worktop:            { value: "Worktop",            fr: "Plan de travail",           alt: [work surface, countertop],                    ifc_names: ["Plan de travail"] }
+      # --- seating
+      Chair:              { value: "Chair",              fr: "Chaise",                    alt: [chairs],              broader: Seating,       ifc_names: ["Chaise", "Siège", "Fauteuil"] }
+      SeatingRow:         { value: "Seating row",        fr: "Rangée de sièges",          alt: [row of seats, auditorium seating], broader: Seating, ifc_names: ["Rangée de sièges"] }
+      # --- tables
+      StudentTable:       { value: "Student table",      fr: "Table d'étudiant",          alt: [student desk, study table],  broader: Table,  ifc_names: ["Table d'étudiant", "Table étudiant"] }
+      LectureHallDesk:    { value: "Lecture hall desk",  fr: "Pupitre d'amphithéâtre",    alt: [amphitheatre desk, auditorium desk], broader: Table, ifc_names: ["Pupitre d'amphithéâtre", "Pupitre"] }
+      RestaurantTable:    { value: "Restaurant table",   fr: "Table de restaurant",       alt: [dining table, canteen table], broader: Table, ifc_names: ["Table de restaurant"] }
+      MeetingTable:       { value: "Meeting table",      fr: "Table de réunion",          alt: [conference table],    broader: Table,         ifc_names: ["Table de réunion"] }
+      LaboratoryBench:    { value: "Laboratory bench",   fr: "Paillasse de laboratoire",  alt: [lab bench, lab counter, paillasse], broader: Table, ifc_names: ["Paillasse de laboratoire", "Paillasse"] }
+      # --- desks
+      OfficeDesk:         { value: "Office desk",        fr: "Bureau individuel",         alt: [writing desk],        broader: Desk,          ifc_names: ["Bureau"] }
+      TeacherDesk:        { value: "Teacher desk",       fr: "Bureau enseignant",         alt: [teacher's desk, instructor desk], broader: Desk, ifc_names: ["Bureau enseignant", "Bureau professeur"] }
+      ComputerWorkstation: { value: "Computer workstation", fr: "Poste informatique",     alt: [computer desk, computer station, workstation], broader: Desk, ifc_names: ["Poste informatique", "Poste de travail informatique"] }
+      ReceptionDesk:      { value: "Reception desk",     fr: "Banque d'accueil",          alt: [reception counter],   broader: Desk,          ifc_names: ["Banque d'accueil", "Comptoir d'accueil"] }
+      # --- storage
+      Wardrobe:           { value: "Wardrobe",           fr: "Armoire",                   alt: [closet, clothes cabinet],  broader: StorageFurniture, ifc_names: ["Armoire"] }
+
+# IFC elements the cdom producer types with a cdom class (rdf:type, next to bot:Element), and
+# the property kind it writes from their name (ifc_names of the kind's scheme; else the IFC
+# PredefinedType through ifc_predefined). Generated into the mapping as `by_element`.
+element_classes:
+  - ifc: [IfcFurniture, IfcFurnishingElement, IfcSystemFurnitureElement]
+    class: Furniture
+    kind_from_name: FurnitureKind

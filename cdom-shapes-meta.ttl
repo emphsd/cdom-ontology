@@ -1,0 +1,274 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dcat:   <http://www.w3.org/ns/dcat#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.6.0 - blocking shapes for the metadata module (cdom-meta.ttl) and for the
+# terrain geometry of a zone. SHACL Core only, so that the triplestore's SHACL engine can
+# enforce them at write time. Load into the repository's SHACL shapes graph next to
+# cdom-shapes.ttl, cdom-shapes-equipment.ttl and cdom-shapes-reality.ttl.
+# Expects RDFS inference (cdom:Georeference is a cdom:ReferenceDataset and a
+# cdom:TwinDataset; cdom:hasSite a sub-property of cdom:hasScope).
+# Rules that need SPARQL (one approved version per kind and coverage, orphans) are in
+# cdom-checks-meta.ttl and run by the consistency report, not at write time.
+
+# ---------------------------------------------------------------------------
+# Project
+# ---------------------------------------------------------------------------
+
+cdsh:ProjectShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Project ;
+    sh:property [
+        sh:path dct:title ;
+        sh:minCount 1 ;
+        sh:message "A project has a title."@en ;
+    ] ;
+    sh:property [
+        sh:path dct:identifier ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "A project has one key (dct:identifier), the one the applications open it with."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:deploys ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class cdom:Branch ;
+        sh:message "A project deploys exactly one branch (cdom:deploys)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:deployedAsOf ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A project is live, or deployed as of one date (cdom:deployedAsOf, an xsd:dateTime)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:hasScope ;
+        sh:minCount 1 ;
+        sh:class bot:Zone ;
+        sh:message "A project shows at least one zone (cdom:hasScope: a site, a building, a storey or a space)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:showsTileset ;
+        sh:maxCount 1 ;
+        sh:class cdom:Tileset ;
+        sh:message "A project shows at most one tileset, a cdom:Tileset."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:showsTerrain ;
+        sh:maxCount 1 ;
+        sh:class cdom:ElevationModel ;
+        sh:message "A project shows at most one terrain, a cdom:ElevationModel."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:servesSeries ;
+        sh:class cdom:ObservationDataset ;
+        sh:message "A project serves observation datasets only (cdom:servesSeries)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:deploymentStatus ;
+        sh:maxCount 1 ;
+        sh:in ( "draft" "published" "retired" ) ;
+        sh:message "A deployment is \"draft\", \"published\" or \"retired\"."@en ;
+    ] ;
+    sh:property [
+        sh:path dcat:dataset ;
+        sh:maxCount 0 ;
+        sh:message "A project holds no datasets since 0.6.0: they are in the catalogue of the branch it deploys (dcat:dataset of the cdom:Branch)."@en ;
+    ] .
+
+# ---------------------------------------------------------------------------
+# Every dataset
+# ---------------------------------------------------------------------------
+
+cdsh:TwinDatasetShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:TwinDataset ;
+    sh:property [
+        sh:path dct:spatial ;
+        sh:minCount 1 ;
+        sh:class bot:Zone ;
+        sh:message "A dataset says which zone(s) it covers (dct:spatial)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:datasetStatus ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "proposed" "approved" "superseded" "rejected" "retired" ) ;
+        sh:message "A dataset has one status: proposed, approved, superseded, rejected or retired."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:hasArtefact ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^(urn:campus-gis:(georef|terrain|footprints):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@[1-9][0-9]*|sha256:[0-9a-f]{64}|influxdb://[^/]+/.+|s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]/.+)$" ;
+        sh:message "A dataset's artefact is a versioned record of the spatial database, a content hash, a series reference or an object of the object storage (s3://<bucket>/<key>)."@en ;
+    ] ;
+    sh:property [
+        sh:path dct:conformsTo ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A coordinate reference system is an IRI, e.g. <http://www.opengis.net/def/crs/EPSG/0/26191>."@en ;
+    ] ;
+    sh:property [
+        sh:path prov:wasRevisionOf ;
+        sh:maxCount 1 ;
+        sh:class cdom:TwinDataset ;
+        sh:message "A dataset revises at most one earlier dataset."@en ;
+    ] ;
+    sh:property [
+        sh:path prov:wasDerivedFrom ;
+        sh:class cdom:TwinDataset ;
+        sh:message "A dataset is derived from other datasets of the twin."@en ;
+    ] .
+
+# ---------------------------------------------------------------------------
+# Reference datasets
+# ---------------------------------------------------------------------------
+
+cdsh:ReferenceDatasetShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ReferenceDataset ;
+    sh:property [
+        sh:path cdom:hasArtefact ;
+        sh:minCount 1 ;
+        sh:message "A reference dataset points to its record (cdom:hasArtefact)."@en ;
+    ] ;
+    sh:property [
+        sh:path dct:conformsTo ;
+        sh:minCount 1 ;
+        sh:pattern "^http://www\\.opengis\\.net/def/crs/" ;
+        sh:message "A reference dataset gives its coordinate reference system as an OGC CRS IRI."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:horizontalAccuracy ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ;
+        sh:message "Horizontal accuracy is one non-negative value in metres."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:verticalAccuracy ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ;
+        sh:message "Vertical accuracy is one non-negative value in metres."@en ;
+    ] .
+
+cdsh:GeoreferenceShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Georeference ;
+    sh:property [
+        sh:path cdom:sourceFrame ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:or ( [ sh:class cdom:Tileset ] [ sh:class cdom:SourceDataset ] ) ;
+        sh:message "A georeference starts from the local frame of one tileset or source model."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:targetCRS ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:pattern "^http://www\\.opengis\\.net/def/crs/" ;
+        sh:message "A georeference leads to one coordinate reference system, given as an OGC CRS IRI."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:georefMethod ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "IfcMapConversion" "alignment" "manual" ) ;
+        sh:message "A georeference says how it was obtained: IfcMapConversion, alignment or manual."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:geoRefLevel ;
+        sh:maxCount 1 ;
+        sh:in ( 10 20 30 40 50 ) ;
+        sh:message "The level of georeferencing is one of 10, 20, 30, 40, 50 (LoGeoRef)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:hasArtefact ;
+        sh:pattern "^urn:campus-gis:georef:" ;
+        sh:message "A georeference's record is \"urn:campus-gis:georef:<uuid>@<version>\"."@en ;
+    ] .
+
+cdsh:ElevationModelShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ElevationModel ;
+    sh:property [
+        sh:path dcat:spatialResolutionInMeters ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minExclusive 0 ;
+        sh:message "A terrain model gives its grid resolution in metres (dcat:spatialResolutionInMeters)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:verticalDatum ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "A terrain model gives its vertical datum."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:hasArtefact ;
+        sh:pattern "^urn:campus-gis:terrain:" ;
+        sh:message "A terrain model's record is \"urn:campus-gis:terrain:<uuid>@<version>\"."@en ;
+    ] .
+
+cdsh:ReferenceFootprintsShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ReferenceFootprints ;
+    sh:property [
+        sh:path cdom:hasArtefact ;
+        sh:pattern "^urn:campus-gis:footprints:" ;
+        sh:message "Reference footprints' record is \"urn:campus-gis:footprints:<uuid>@<version>\"."@en ;
+    ] .
+
+# ---------------------------------------------------------------------------
+# Terrain geometry of a zone (role "terrain", kind "raster")
+# ---------------------------------------------------------------------------
+
+cdsh:TerrainGeometryShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf cdom:geometryRole ;
+    sh:and (
+        [ sh:or ( [ sh:not [ sh:path cdom:geometryRole ; sh:hasValue "terrain" ] ]
+                  [ sh:path cdom:geometryKind ; sh:hasValue "raster" ] ) ]
+        [ sh:or ( [ sh:not [ sh:path cdom:geometryKind ; sh:hasValue "raster" ] ]
+                  [ sh:path cdom:geometryRole ; sh:hasValue "terrain" ] ) ]
+        [ sh:or ( [ sh:not [ sh:path cdom:geometryRole ; sh:hasValue "terrain" ] ]
+                  [ sh:path cdom:HasGeometrySource ; sh:pattern "^urn:campus-gis:terrain:" ] ) ]
+    ) ;
+    sh:message "Role \"terrain\" goes with kind \"raster\" and a source \"urn:campus-gis:terrain:<uuid>@<version>\", and only those."@en .
+
+
+# cdom 0.6.0: keyframes (cdom-meta.ttl)
+cdsh:KeyframeShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Keyframe ;
+    sh:property [
+        sh:path cdom:keyframeAt ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A keyframe shows one moment (xsd:dateTime)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:keyframeStatus ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "suggested" "kept" "dismissed" ) ;
+        sh:message "A keyframe is suggested, kept or dismissed."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:suggestedBy ;
+        sh:maxCount 1 ;
+        sh:in ( "merge" "import" "reimport" "manual" ) ;
+        sh:message "A keyframe is suggested by a merge, an import, a re-import, or picked by hand (manual)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:keyframeUses ;
+        sh:class cdom:TwinDataset ;
+        sh:message "A keyframe uses dataset versions (cdom:TwinDataset)."@en ;
+    ] ;
+    sh:property [
+        sh:path dct:title ;
+        sh:maxCount 1 ;
+        sh:message "A keyframe has at most one title."@en ;
+    ] .

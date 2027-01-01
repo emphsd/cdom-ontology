@@ -1,0 +1,328 @@
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dcat:   <http://www.w3.org/ns/dcat#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix opm:    <https://w3id.org/opm#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+
+# =============================================================================
+# cdom 0.9.0 - branches: the states of the campus the twin holds.
+# Load into the schema graph next to cdom.ttl and cdom-meta.ttl, before cdom-study.ttl.
+#
+# Why this module. Until 0.8.0 a study was at once an inquiry, a project and the only
+# holder of a delta graph. These are three things (see the design note
+# docs/ontology/branches-deploiements-etudes.md):
+# - the data: a branch (this module) is a state of the campus: the main branch, the campus
+#   as it is, or a hypothetical branch derived from another one (a renovation, an added
+#   machine, a changed set point);
+# - the deployment: a project (cdom-meta.ttl) serves one branch;
+# - the inquiry: a study (cdom-study.ttl) asks a question of one or more branches and runs
+#   models on them.
+# A branch is the information container; deploying it and studying it are uses of it. It
+# is ISO 19650's distinction between the asset information model (the main branch) and a
+# project information model (a branch made for planned works), the latter handed over
+# into the former (a merge).
+#
+# The main branch (cdom:MainBranch). The campus as it is and as it was: the union of its
+# base graphs (cdom:baseGraph): the graph(s) the IFC conversion produced, never edited,
+# and the edit graph (cdom:editGraph), where the web application's change sets and the
+# merges write. There is one. It is the only branch with observations: measured series
+# (cdom:ObservationDataset) come from the real campus and are in its catalogue only.
+#
+# A hypothetical branch (cdom:HypotheticalBranch). A state of the campus that does not (or
+# not yet) exist, derived from a parent branch (cdom:branchOf). Its changes are written to
+# its own named graph, its delta (cdom:deltaGraph), never to its parent's graphs. What a
+# delta holds: only what the branch changes, pointing to the parent's components by their
+# IRI, never copying them:
+# - new components (a machine being considered), with their states;
+# - new states for the parent's components (a wall's U-value, a sensor's location), in
+#   the OPM pattern, attached to the parent's property node when it has one, else to a new
+#   one. A state in a delta is never typed opm:CurrentPropertyState (that flag means
+#   "current on the live campus"); which state holds is decided by the read rule, from
+#   the times. A state a branch assumes says where the value comes from (dct:source);
+# - the end of the parent's states or components in the branch, by prov:invalidatedAtTime
+#   written in the delta on the parent's resource (the parent is never modified).
+# What a delta never holds: conditions that are not the campus's - the weather, the
+# occupancy, the machines' usage, the faults injected in a test. They belong to a
+# simulation's scenario (cdom-study.ttl): the same branch can be simulated under several
+# conditions, and the same conditions on several branches. Endogenous (what the campus is)
+# goes to a branch, exogenous (what happens to it) to a run.
+#
+# Lineage. A hypothetical branch reads its parent as the parent's records stood at its
+# pin (cdom:baseRecordedAsOf, set when it branches, cdom:branchedAt), so that what it says
+# is said on stated data; a rebase (cdom:Rebase) moves the pin forward. The model allows a
+# branch of a branch (a variant of a renovation); the shapes of this version keep one level
+# (cdsh:BranchOfMainShape), the services having been written for it.
+#
+# The read rule. The view of a branch B at a valid time t:
+# - main: its base graphs, the states valid at t (generated at or before t, not
+#   invalidated at or before t). When a record time r is given (a pin, an archive
+#   deployment), only what was recorded at or before r: the record time of a state is the
+#   end of the activity that generated it (prov:wasGeneratedBy ... prov:endedAtTime), of its
+#   end the activity that invalidated it; an imported state without activity counts as
+#   recorded at its own times.
+# - hypothetical: the view of its parent at t, read at B's pin, overlaid with B's delta at
+#   t (read at r when one is given):
+#   1. single values (properties holding OPM states, cdom:deltaKind "state"): if the delta
+#      has a state of (c, k) valid at t, it is the value: the delta wins; else, if the
+#      delta ended the parent's state before t, there is no value; else the parent's;
+#   2. existence: c is alive at t if it was created in the parent's view or in the delta
+#      at or before t and invalidated in neither before t. What the parent retired cannot
+#      be revived; the delta's states on it are reported as orphans;
+#   3. plain links (cdom:deltaKind "link": the BOT topology, the measurement points): the
+#      parent's plus the delta's, minus those whose target is not alive at t.
+#   The definition is recursive, so it holds for a branch of a branch.
+# In a delta, the times are the branch's: from when to when it says a state holds, by
+# default from when it was entered; the activity that wrote it keeps the record time.
+#
+# Display. A branch is displayed with the tileset of its catalogue in force
+# (cdom:datasetStatus "approved"), else with its parent's; what that tileset does not hold
+# is drawn over it by the branch's own layer: a cdom:Tileset of its catalogue built from
+# the delta's geometry states (prov:wasDerivedFrom the parent's tileset), the components
+# whose geometry the delta replaces or ends being hidden by their identifiers. Which
+# tileset a deployment shows is the project's choice (cdom:showsTileset).
+#
+# Merge. Merging a hypothetical branch turns its delta into one change set against its
+# parent, applied like any other (rules, shapes, both stores, provenance), so it is written
+# to the parent's write graph (the edit graph of the main branch): new components are added,
+# the delta's states become the current states, its invalidations retire. The parent's
+# changes recorded since the pin on what the delta touches, and the orphans, are listed for
+# the reviewer. Merging into the main branch is the handover of ISO 19650: what was planned
+# becomes the record of the asset. Simulation results and detections are never merged:
+# they are not states of the campus.
+#
+# Limits of this version.
+# - A plain link cannot be ended in a branch while its target stays alive (planned: an
+#   RDF 1.2 annotation of the link in the delta).
+# - Delta wins: a correction of the parent recorded after the pin is not seen until a
+#   rebase; a value the delta also sets stays the delta's.
+# - The rule is applied by the services' query helper; free SPARQL on a branch is done on a
+#   materialised view.
+# =============================================================================
+
+<https://digital_twin.org/campusDomain/branch>
+    a owl:Ontology ;
+    dct:title "Campus Domain Ontology (cdom) - branches module"@en ;
+    dct:creator "Y.L" ;
+    owl:versionInfo "0.9.0" ;
+    rdfs:comment "0.9.0: new module. The graphs, the delta, the pin, the rebase, the merge and the read rule, which were a study's until 0.8.0, are a branch's: a study examines branches (cdom-study.ttl), a project deploys one (cdom-meta.ttl)."@en ;
+    owl:imports <https://digital_twin.org/campusDomain/meta> ;
+    rdfs:seeAlso
+        <https://www.w3.org/TR/vocab-dcat-3/#dataset-versions> ,
+        <https://w3id.org/cdc> .
+
+
+# ---------------------------------------------------------------------------
+# Branches
+# ---------------------------------------------------------------------------
+
+cdom:Branch
+    a owl:Class ;
+    rdfs:subClassOf dcat:Catalog , prov:Entity ;
+    rdfs:label "Branch"@en , "Branche"@fr ;
+    skos:altLabel "state of the campus"@en , "état du campus"@fr , "variant"@en , "variante"@fr ;
+    rdfs:comment """A state of the campus the twin holds, with the catalogue of its datasets
+        (dcat:dataset): either the campus as it is (cdom:MainBranch) or a hypothetical state
+        derived from another branch (cdom:HypotheticalBranch). Its content is in named graphs
+        (cdom:baseGraph, cdom:editGraph, cdom:deltaGraph), read by the read rule of this
+        module. It is data: it is served by projects (cdom:deploys, any number of them) and
+        examined by studies (cdom:onBranch); neither owns it."""@en ;
+    skos:scopeNote """A dcat:Catalog rather than a dcat:Dataset: a branch lists the datasets
+        that describe it (its georeferences, terrain, tilesets, sources), as the project did
+        before 0.9.0. Its graphs are its own content, not datasets of it."""@en ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:MainBranch
+    a owl:Class ;
+    rdfs:subClassOf cdom:Branch ;
+    owl:disjointWith cdom:HypotheticalBranch ;
+    rdfs:label "Main branch"@en , "Branche principale"@fr ;
+    skos:altLabel "campus in force"@en , "campus en vigueur"@fr , "asset information model"@en , "AIM"@en ;
+    rdfs:comment """The campus as it is and as it was: the union of its base graphs (the
+        converter's, read only, and the edit graph). There is one. It has no parent and no
+        delta. It is the only branch with observations of the real campus
+        (cdom:ObservationDataset in its catalogue)."""@en .
+
+cdom:HypotheticalBranch
+    a owl:Class ;
+    rdfs:subClassOf cdom:Branch ;
+    rdfs:label "Hypothetical branch"@en , "Branche hypothétique"@fr ;
+    skos:altLabel "scenario"@en , "scénario"@fr , "what-if"@en , "project information model"@en , "PIM"@en ;
+    rdfs:comment """A state of the campus that does not, or not yet, exist: derived from a parent
+        branch (cdom:branchOf), read as the parent at its pin plus its delta
+        (cdom:deltaGraph). A planned renovation, a machine being considered, another set
+        point. It ends merged into its parent (cdom:mergedBy) or abandoned; it stays
+        readable either way. Its components that the parent has share the parent's
+        observations; those it adds have none, only simulated data."""@en .
+
+
+# ---------------------------------------------------------------------------
+# The graphs of a branch
+# ---------------------------------------------------------------------------
+
+cdom:baseGraph
+    a owl:ObjectProperty ;
+    rdfs:label "base graph"@en , "graphe de base"@fr ;
+    rdfs:comment """A named graph whose union with the main branch's other base graphs is the
+        campus in force: the graph(s) produced by the IFC conversion (read only) and the
+        edit graph. The catalogue graph (projects, branches, studies, runs) is not a base
+        graph."""@en ;
+    rdfs:domain cdom:MainBranch .
+
+cdom:editGraph
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cdom:baseGraph ;
+    rdfs:label "edit graph"@en , "graphe des modifications"@fr ;
+    rdfs:comment """The base graph where change sets write: the web application's edits and
+        the merges of hypothetical branches. The other base graphs are never written by the
+        services."""@en ;
+    rdfs:domain cdom:MainBranch .
+
+cdom:deltaGraph
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "delta graph"@en , "graphe des écarts"@fr ;
+    rdfs:comment """The named graph holding what a hypothetical branch changes (new components,
+        new states of its parent's components, invalidations in the branch). Never a graph
+        of another branch; written only by the branch's change sets. It plays for the branch
+        the part the edit graph plays for the main branch, and is the branch's write graph
+        when another branch is merged into it."""@en ;
+    rdfs:domain cdom:HypotheticalBranch .
+
+
+# ---------------------------------------------------------------------------
+# Lineage: parent, branch point, pin, rebase
+# ---------------------------------------------------------------------------
+
+cdom:branchOf
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf prov:wasDerivedFrom ;
+    rdfs:label "branch of"@en , "branche de"@fr ;
+    skos:altLabel "parent"@en ;
+    rdfs:comment """The branch a hypothetical branch derives from: the main branch, or (allowed
+        by the model, not by the shapes of this version) another hypothetical branch. A
+        branch's ancestors are cdom:branchOf+; its lineage ends at the main branch."""@en ;
+    skos:scopeNote """Not dcat:previousVersion: a branch is not a newer version of its parent,
+        both stay current. It is a derivation (prov:wasDerivedFrom)."""@en ;
+    rdfs:domain cdom:HypotheticalBranch ;
+    rdfs:range cdom:Branch .
+
+cdom:branchedAt
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "branched at"@en , "ouverte le"@fr ;
+    rdfs:comment """When the branch was derived from its parent (its delta is written from then
+        on). Its first pin."""@en ;
+    rdfs:domain cdom:HypotheticalBranch ;
+    rdfs:range xsd:dateTime .
+
+cdom:branchedAfter
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "branched after"@en , "ouverte après"@fr ;
+    rdfs:comment """The last activity applied to the parent when the branch was derived: the
+        exact branch point, as an event of the parent's history (cdom:branchedAt is its
+        time)."""@en ;
+    rdfs:domain cdom:HypotheticalBranch ;
+    rdfs:range prov:Activity .
+
+cdom:baseRecordedAsOf
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "parent recorded as of"@en , "parent enregistré au"@fr ;
+    skos:altLabel "pin"@en , "épingle"@fr ;
+    rdfs:comment """Which records of its parent a hypothetical branch is read with (record time,
+        not valid time): the parent as its records stood at this instant. A value or
+        component of the parent recorded later (a correction, a re-import) is not seen by
+        the branch, nor an end recorded later. Set to cdom:branchedAt when the branch is
+        created, moved only by a rebase, so that what is said on a branch is said on stated
+        data and its runs can be repeated."""@en ;
+    rdfs:domain cdom:HypotheticalBranch ;
+    rdfs:range xsd:dateTime .
+
+cdom:Rebase
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Rebase"@en , "Rebasage"@fr ;
+    rdfs:comment """Moving a branch's pin (cdom:baseRecordedAsOf) to a later record time: the
+        branch then reads its parent's records as they stood then, with the corrections made
+        since. Records the pin before (cdom:fromRecordedAsOf) and after
+        (cdom:toRecordedAsOf); its comment says how many of the parent's values changed and
+        how many the branch overrides (its own values still win)."""@en .
+
+cdom:rebaseOf
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf prov:used ;
+    rdfs:label "rebase of"@en , "rebasage de"@fr ;
+    rdfs:domain cdom:Rebase ;
+    rdfs:range cdom:HypotheticalBranch .
+
+cdom:fromRecordedAsOf
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "from records as of"@en , "depuis les enregistrements du"@fr ;
+    rdfs:domain cdom:Rebase ;
+    rdfs:range xsd:dateTime .
+
+cdom:toRecordedAsOf
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "to records as of"@en , "vers les enregistrements du"@fr ;
+    rdfs:domain cdom:Rebase ;
+    rdfs:range xsd:dateTime .
+
+
+# ---------------------------------------------------------------------------
+# Life of a hypothetical branch
+# ---------------------------------------------------------------------------
+
+cdom:branchStatus
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "branch status"@en , "état de la branche"@fr ;
+    rdfs:comment """"open" (its delta is being written), "proposed" (merge requested, frozen
+        while it is reviewed), "merged" (its decisions are in its parent: see
+        cdom:mergedBy) or "abandoned" (closed without merge, kept readable). Close to the ISO
+        19650 states of an information container: work in progress, shared, published,
+        archived. The main branch has none."""@en ;
+    rdfs:domain cdom:HypotheticalBranch ;
+    rdfs:range xsd:string .
+
+cdom:Merge
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Merge"@en , "Intégration"@fr ;
+    skos:altLabel "handover"@en , "remise"@fr ;
+    rdfs:comment """The activity that brings a hypothetical branch's decisions into its parent:
+        one change set (cdom:changeSet) built from its delta, its notices reviewed, applied to
+        the parent's write graph and the spatial database. Into the main branch, it is the
+        handover of the planned state to the record of the asset."""@en .
+
+cdom:mergedBy
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "merged by"@en , "intégrée par"@fr ;
+    rdfs:comment "The merge of a merged branch. Its parent is the branch it was merged into."@en ;
+    rdfs:domain cdom:HypotheticalBranch ;
+    rdfs:range cdom:Merge .
+
+
+# ---------------------------------------------------------------------------
+# How each property is read in a branch view (for the services' query helper)
+# ---------------------------------------------------------------------------
+
+cdom:deltaKind
+    a owl:AnnotationProperty ;
+    rdfs:label "delta kind"@en , "nature dans un écart"@fr ;
+    rdfs:comment """How a property is read in the view of a hypothetical branch. "state": it
+        holds OPM states, read with rule 1 (the branch's state, else none if the branch ended
+        the parent's, else the parent's). "link": a plain link, read with rule 3 (the
+        parent's links plus the branch's, minus those to components not alive in the
+        branch). Properties without it are read from the parent, or from the delta for
+        components the delta creates."""@en .
+
+cdom:HasLocationProperty  cdom:deltaKind "state" .
+cdom:HasGeometryRepresentation cdom:deltaKind "state" .
+cdom:HasMeasurementProperty cdom:deltaKind "link" .
+bot:hasBuilding    cdom:deltaKind "link" .
+bot:hasStorey      cdom:deltaKind "link" .
+bot:hasSpace       cdom:deltaKind "link" .
+bot:containsZone   cdom:deltaKind "link" .
+bot:containsElement cdom:deltaKind "link" .

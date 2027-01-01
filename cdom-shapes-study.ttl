@@ -1,0 +1,373 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dcat:   <http://www.w3.org/ns/dcat#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.9.0 - blocking shapes for studies and runs (cdom-study.ttl). SHACL Core only
+# (enforced by the triplestore at write time). The branches' shapes are in
+# cdom-shapes-branch.ttl, the deployments' in cdom-shapes-meta.ttl. Rules that need SPARQL (a
+# run on one of its study's branches, inside its period, compared with a run on the
+# reference branch) are in cdom-checks-study.ttl.
+
+cdsh:StudyShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Study ;
+    sh:property [
+        sh:path dct:title ;
+        sh:minCount 1 ;
+        sh:message "A study has a title."@en ;
+    ] ;
+    sh:property [
+        sh:path dct:identifier ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A study has one key (dct:identifier)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:onBranch ;
+        sh:minCount 1 ;
+        sh:class cdom:Branch ;
+        sh:message "A study examines at least one branch (cdom:onBranch)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:referenceBranch ;
+        sh:maxCount 1 ;
+        sh:class cdom:Branch ;
+        sh:message "A study has at most one reference branch (cdom:referenceBranch)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:hasScope ;
+        sh:minCount 1 ;
+        sh:class bot:Zone ;
+        sh:message "A study models at least one zone (cdom:hasScope: its system boundary)."@en ;
+    ] ;
+    sh:property [
+        sh:path dct:temporal ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:node cdsh:StudyPeriodShape ;
+        sh:message "A study has one period (dct:temporal): a dct:PeriodOfTime with a dcat:startDate."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:studyStatus ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "open" "concluded" "abandoned" ) ;
+        sh:message "A study is open, concluded or abandoned."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:studyKind ;
+        sh:maxCount 1 ;
+        sh:in ( cdom:AssessChange cdom:Forecast cdom:Sizing cdom:DetectorTest cdom:FollowUp ) ;
+        sh:message "A study has one kind at most: assess a change, forecast, size, test detectors or follow up."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:purpose ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A study has at most one question (cdom:purpose; dct:description for more)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:hasSubject ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A study's subjects are components (IRIs) of the branches it examines."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:quantityOfInterest ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A quantity of interest is a QUDT quantity kind (an IRI)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:usesModel ;
+        sh:maxCount 1 ;
+        sh:class cdom:SimulationModel ;
+        sh:message "A study uses one simulation model at most, described by its card (cdom:SimulationModel)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:deltaGraph ; sh:maxCount 0 ;
+        sh:message "A study has no graph of its own since 0.9.0: its changes are a hypothetical branch's (cdom:deltaGraph of a cdom:HypotheticalBranch)."@en ;
+    ] ;
+    sh:property [
+        sh:path dcat:dataset ; sh:maxCount 0 ;
+        sh:message "A study has no catalogue: datasets are a branch's, results are reached from their runs."@en ;
+    ] .
+
+cdsh:SimulationShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Simulation ;
+    sh:property [
+        sh:path cdom:ofStudy ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class cdom:Study ;
+        sh:message "A simulation is a run of one study."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:onBranch ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class cdom:Branch ;
+        sh:message "A simulation runs on exactly one branch (cdom:onBranch)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:recordedAsOf ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A simulation read its branch's records as of one instant at most (cdom:recordedAsOf; none: its start)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:modelAsOf ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A simulation records the state of the model it used (cdom:modelAsOf), so it can be reproduced."@en ;
+    ] ;
+    sh:property [
+        sh:path prov:startedAtTime ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A simulation has its start time."@en ;
+    ] ;
+    sh:property [
+        sh:path prov:wasAssociatedWith ;
+        sh:minCount 1 ;
+        sh:message "A simulation names the model or tool that ran it (prov:wasAssociatedWith)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:usesScenario ;
+        sh:maxCount 1 ;
+        sh:class cdom:SimulationScenario ;
+        sh:message "A simulation uses at most one scenario (cdom:usesScenario)."@en ;
+    ] .
+
+cdsh:SimulationResultShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SimulationResult ;
+    sh:property [
+        sh:path prov:wasGeneratedBy ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class cdom:Simulation ;
+        sh:message "A simulation result is generated by one simulation."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:hasArtefact ;
+        sh:minCount 1 ;
+        sh:pattern "^s3://" ;
+        sh:message "A simulation result points to its files in the object storage (cdom:hasArtefact \"s3://<bucket>/<key>\")."@en ;
+    ] .
+
+cdsh:SimulationScenarioShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SimulationScenario ;
+    sh:property [
+        sh:path dct:temporal ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:node cdsh:ClosedPeriodShape ;
+        sh:message "A scenario has one simulated period (dct:temporal), with a start and an end."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:timeStep ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:duration ;
+        sh:message "A scenario has one time step (cdom:timeStep, e.g. PT5M)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:weatherSource ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "synthetic" "typical-summer" "station" "file" ) ;
+        sh:message "Weather source: synthetic, typical-summer, station or file."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:weatherPeriod ;
+        sh:maxCount 1 ;
+        sh:node cdsh:ClosedPeriodShape ;
+        sh:message "A scenario's weather comes from at most one other period, with a start and an end."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:randomSeed ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+    ] ;
+    sh:property [
+        sh:path cdom:realitySpread ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ;
+        sh:message "The reality spread is a relative spread, 0 or more."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:hasArtefact ;
+        sh:maxCount 1 ;
+        sh:pattern "^sha256:[0-9a-f]{64}$" ;
+        sh:message "A scenario's file is named by its content hash (sha256:…)."@en ;
+    ] .
+
+cdsh:RunPurposeShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf cdom:runPurpose ;
+    sh:property [
+        sh:path cdom:runPurpose ;
+        sh:maxCount 1 ;
+        sh:in ( "what-if" "detector-test" ) ;
+        sh:message "A simulation is a what-if (a branch against the reference branch) or a detector test."@en ;
+    ] .
+
+cdsh:ComparedResultShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf cdom:comparedWith ;
+    sh:property [
+        sh:path cdom:comparedWith ;
+        sh:maxCount 1 ;
+        sh:class cdom:SimulationResult ;
+        sh:message "A result is compared with one other simulation result (the run on the reference branch)."@en ;
+    ] .
+
+cdsh:UsageProfileShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:UsageProfile ;
+    sh:property [
+        sh:path cdom:usageOf ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A usage profile is about one machine or cooling unit (cdom:usageOf)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:startHour ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxExclusive 24 ;
+        sh:lessThan cdom:endHour ;
+        sh:message "Start hour: 0 to 24, before the end hour."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:endHour ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ; sh:minExclusive 0 ; sh:maxInclusive 24 ;
+    ] ;
+    sh:property [
+        sh:path cdom:onDay ;
+        sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxInclusive 6 ;
+        sh:message "A day of the week: 0 (Monday) to 6 (Sunday)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:loadFactor ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1.5 ;
+        sh:message "Load factor: a share of the rated power, 0 to 1.5."@en ;
+    ] ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:assumesUsage ] ;
+        sh:minCount 1 ;
+        sh:class cdom:SimulationScenario ;
+        sh:message "A usage profile belongs to a simulation scenario (cdom:assumesUsage)."@en ;
+    ] .
+
+cdsh:ClosedPeriodShape
+    a sh:NodeShape ;
+    sh:property [ sh:path dcat:startDate ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dcat:endDate ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dcat:startDate ; sh:lessThan dcat:endDate ;
+                  sh:message "A period ends after it starts."@en ] .
+
+cdsh:SeriesExportShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SeriesExport ;
+    sh:property [
+        sh:path prov:used ;
+        sh:minCount 1 ;
+        sh:class cdom:SimulationResult ;
+        sh:message "An export copies a simulation result (prov:used)."@en ;
+    ] ;
+    sh:property [
+        sh:path prov:startedAtTime ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+    ] .
+
+cdsh:ExportedSeriesShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ExportedSeries ;
+    sh:property [
+        sh:path prov:wasDerivedFrom ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class cdom:SimulationResult ;
+        sh:message "Exported series are a copy of one simulation result (prov:wasDerivedFrom)."@en ;
+    ] ;
+    sh:property [
+        sh:path prov:wasGeneratedBy ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class cdom:SeriesExport ;
+        sh:message "Exported series come from one export (prov:wasGeneratedBy)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:hasArtefact ;
+        sh:minCount 1 ;
+        sh:pattern "^influxdb://[^/]+/[^#]+#run=.+$" ;
+        sh:message "Exported series name their bucket, measurement and run tag (cdom:hasArtefact \"influxdb://<bucket>/<measurement>#run=<id>\")."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:expiresAt ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "Exported series have their expiry (cdom:expiresAt): the copy is temporary."@en ;
+    ] ;
+    sh:property [
+        sh:path dcat:landingPage ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+    ] .
+
+cdsh:StudyPeriodShape
+    a sh:NodeShape ;
+    sh:property [
+        sh:path dcat:startDate ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A study's period has one start (dcat:startDate, xsd:dateTime)."@en ;
+    ] ;
+    sh:property [
+        sh:path dcat:endDate ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A study's period has at most one end (dcat:endDate); none while it is open."@en ;
+    ] ;
+    sh:property [
+        sh:path dcat:startDate ;
+        sh:lessThan dcat:endDate ;
+        sh:message "A study's period ends after it starts."@en ;
+    ] .
+
+# --- 0.8.0: model cards, and the model a run used -------------------------------------
+
+cdsh:SimulationModelShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SimulationModel ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ;
+                  sh:message "A model has a name (rdfs:label)."@en ] ;
+    sh:property [ sh:path cdom:modelApproach ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( cdom:PhysicsBased cdom:DataDriven cdom:Hybrid ) ;
+                  sh:message "A model says what it is based on: physics, data, or both (cdom:modelApproach)."@en ] ;
+    sh:property [ sh:path cdom:modelBehaviour ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( cdom:Deterministic cdom:DeterministicWithStochasticInputs cdom:Stochastic cdom:Probabilistic ) ;
+                  sh:message "A model says how it behaves: deterministic, with stochastic inputs, stochastic or probabilistic (cdom:modelBehaviour)."@en ] ;
+    sh:property [ sh:path cdom:modelAppliesTo ; sh:minCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:message "A model says which classes of subjects it can simulate (cdom:modelAppliesTo)."@en ] ;
+    sh:property [ sh:path cdom:hasModelOutput ; sh:minCount 1 ; sh:node cdsh:ModelOutputShape ;
+                  sh:message "A model says what it computes, for which subjects (cdom:hasModelOutput)."@en ] ;
+    sh:property [ sh:path cdom:modelDocumentation ; sh:minCount 1 ; sh:datatype xsd:string ;
+                  sh:message "A model points to its documentation: its equations, assumptions and validity (cdom:modelDocumentation)."@en ] ;
+    sh:property [ sh:path cdom:modelAvailable ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+cdsh:SimulationModelUsedShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Simulation ;
+    sh:property [ sh:path cdom:usesModel ; sh:maxCount 1 ; sh:class cdom:SimulationModel ;
+                  sh:message "A run used one simulation model (cdom:usesModel)."@en ] ;
+    sh:property [ sh:path cdom:modelVersion ; sh:maxCount 1 ; sh:datatype xsd:string ;
+                  sh:message "A run records one version of its model's code (cdom:modelVersion)."@en ] .
+
+cdsh:ModelOutputShape
+    a sh:NodeShape ;
+    sh:property [ sh:path cdom:outputFor ; sh:minCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:message "An output says which class of subjects it is computed for (cdom:outputFor)."@en ] ;
+    sh:property [ sh:path cdom:outputQuantity ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:message "An output has one quantity kind (cdom:outputQuantity)."@en ] .

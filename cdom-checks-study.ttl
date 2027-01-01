@@ -1,0 +1,182 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.9.0 - checks of studies and runs that need SPARQL (SHACL-SPARQL): not loaded in GraphDB,
+# run by the consistency report (python -m datasets check).
+
+cdsh:studyPrefixes
+    sh:declare [ sh:prefix "cdom" ; sh:namespace "https://digital_twin.org/campusDomain#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "bot"  ; sh:namespace "https://w3id.org/bot#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "dcat" ; sh:namespace "http://www.w3.org/ns/dcat#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "dct"  ; sh:namespace "http://purl.org/dc/terms/"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "opm"  ; sh:namespace "https://w3id.org/opm#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .
+
+cdsh:RunOnStudyBranchCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Simulation ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "The run is on {?branch}, which its study does not examine (cdom:onBranch)."@en ;
+        sh:select """SELECT $this ?branch WHERE {
+            $this cdom:onBranch ?branch ; cdom:ofStudy ?study .
+            FILTER NOT EXISTS { ?study cdom:onBranch|cdom:referenceBranch ?branch }
+        }""" ;
+    ] .
+
+cdsh:RunReadBeforeBranchingCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Simulation ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "This run read its branch's records as of {?read}, before the branch was derived ({?branched})."@en ;
+        sh:select """SELECT $this ?read ?branched WHERE {
+            $this cdom:recordedAsOf ?read ; cdom:onBranch ?branch .
+            ?branch cdom:branchedAt ?branched .
+            FILTER (?read < ?branched)
+        }""" ;
+    ] .
+
+cdsh:WhatIfComparedWithReferenceCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:SimulationResult ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "This what-if result is compared with a run on {?other}, not on its study's reference branch {?ref}, or on another scenario."@en ;
+        sh:select """SELECT $this ?other ?ref WHERE {
+            $this prov:wasGeneratedBy ?run ; cdom:comparedWith ?cmp .
+            ?run cdom:ofStudy ?study ; cdom:usesScenario ?sc .
+            ?study cdom:referenceBranch ?ref .
+            ?cmp prov:wasGeneratedBy ?run2 .
+            ?run2 cdom:onBranch ?other .
+            FILTER (?other != ?ref || NOT EXISTS { ?run2 cdom:usesScenario ?sc })
+        }""" ;
+    ] .
+
+cdsh:ReferenceAmongBranchesCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Study ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "The study is an assessment of a change but examines a single branch: name the branch that holds the change and its reference."@en ;
+        sh:select """SELECT $this WHERE {
+            $this cdom:studyKind cdom:AssessChange .
+            FILTER NOT EXISTS { $this cdom:onBranch|cdom:referenceBranch ?a . $this cdom:onBranch|cdom:referenceBranch ?b . FILTER (?a != ?b) }
+        }""" ;
+    ] .
+
+cdsh:RunInsideStudyPeriodCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Simulation ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "The simulation used the model as of {?t}, outside its study's period ({?start} – {?end})."@en ;
+        sh:select """SELECT $this ?t ?start ?end WHERE {
+            $this cdom:ofStudy/dct:temporal ?p ; cdom:modelAsOf ?t .
+            ?p dcat:startDate ?start .
+            OPTIONAL { ?p dcat:endDate ?end }
+            FILTER (?t < ?start || (BOUND(?end) && ?t > ?end))
+        }""" ;
+    ] .
+
+cdsh:SimulationScenarioCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Simulation ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "This simulation does not say what it was asked to do (no cdom:usesScenario): it cannot be run again."@en ;
+        sh:select """SELECT $this WHERE {
+            FILTER NOT EXISTS { $this cdom:usesScenario ?s }
+        }""" ;
+    ] .
+
+cdsh:ScenarioInsideStudyPeriodCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Simulation ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "The simulated period ({?from} – {?to}) is not inside its study's period ({?start} – {?end})."@en ;
+        sh:select """SELECT $this ?from ?to ?start ?end WHERE {
+            $this cdom:usesScenario/dct:temporal ?sp ; cdom:ofStudy/dct:temporal ?p .
+            ?sp dcat:startDate ?from ; dcat:endDate ?to .
+            ?p dcat:startDate ?start .
+            OPTIONAL { ?p dcat:endDate ?end }
+            FILTER (?from < ?start || (BOUND(?end) && ?to > ?end))
+        }""" ;
+    ] .
+
+cdsh:ExpiredExportCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:ExportedSeries ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "These series expired on {?t} (the copy is gone from the time-series database), but the dataset is still \"{?status}\": mark it retired."@en ;
+        sh:select """SELECT $this ?t ?status WHERE {
+            $this cdom:expiresAt ?t ; cdom:datasetStatus ?status .
+            FILTER (?t < NOW() && ?status != "retired")
+        }""" ;
+    ] .
+
+
+# --- 0.8.0: what a study asks of its model ---------------------------------------------
+
+cdsh:QuantityTheModelProducesCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Study ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "The study wants {?q}, which its model ({?m}) computes for none of its subjects: its runs will not answer it."@en ;
+        sh:select """SELECT $this ?q ?m WHERE {
+            $this cdom:usesModel ?m ; cdom:quantityOfInterest ?q .
+            FILTER NOT EXISTS {
+                $this cdom:hasSubject ?subject .
+                ?m cdom:hasModelOutput ?o . ?o cdom:outputQuantity ?q ; cdom:outputFor ?c .
+                ?subject a/rdfs:subClassOf* ?c
+            }
+        }""" ;
+    ] .
+
+cdsh:SubjectTheModelCoversCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Study ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "The study is about {?subject}, for which its model ({?m}) computes none of the study's quantities."@en ;
+        sh:select """SELECT $this ?subject ?m WHERE {
+            $this cdom:usesModel ?m ; cdom:hasSubject ?subject .
+            FILTER NOT EXISTS {
+                ?m cdom:hasModelOutput ?o . ?o cdom:outputFor ?c .
+                ?subject a/rdfs:subClassOf* ?c .
+                { $this cdom:quantityOfInterest ?q . ?o cdom:outputQuantity ?q }
+                UNION { FILTER NOT EXISTS { $this cdom:quantityOfInterest ?any } }
+            }
+        }""" ;
+    ] .
+
+cdsh:StudyKindGivenCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Study ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        sh:prefixes cdsh:studyPrefixes ;
+        sh:message "The study says neither its kind, its subjects nor its model (cdom:studyKind, cdom:hasSubject, cdom:usesModel): its list entry cannot say what it is about."@en ;
+        sh:select """SELECT $this WHERE {
+            FILTER NOT EXISTS { $this cdom:studyKind ?k }
+            FILTER NOT EXISTS { $this cdom:hasSubject ?s }
+            FILTER NOT EXISTS { $this cdom:usesModel ?m }
+        }""" ;
+    ] .

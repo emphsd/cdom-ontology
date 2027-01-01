@@ -1,0 +1,1364 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix opm: <https://w3id.org/opm#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cdom: <https://digital_twin.org/campusDomain#> .
+
+# Generated from property_catalogue.yaml by build_catalogue.py — do not edit.
+# Enforced by GraphDB: load in the repository's SHACL shapes graph.
+
+cdom:StateBooleanShape
+    a sh:NodeShape ;
+    sh:property [
+        sh:path schema:value ;
+        sh:datatype xsd:boolean ;
+        sh:message "This state's value is an xsd:boolean."@en
+    ] .
+
+cdom:StateDecimalShape
+    a sh:NodeShape ;
+    sh:property [
+        sh:path schema:value ;
+        sh:datatype xsd:decimal ;
+        sh:message "This state's value is an xsd:decimal."@en
+    ] .
+
+cdom:StateIntegerShape
+    a sh:NodeShape ;
+    sh:property [
+        sh:path schema:value ;
+        sh:datatype xsd:integer ;
+        sh:message "This state's value is an xsd:integer."@en
+    ] .
+
+cdom:StateStringShape
+    a sh:NodeShape ;
+    sh:property [
+        sh:path schema:value ;
+        sh:datatype xsd:string ;
+        sh:message "This state's value is an xsd:string."@en
+    ] .
+
+cdom:CampusCodeShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:CampusCode ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasID ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:CampusCode is attached to its component with cdom:HasID."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:CampusCode has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:CampusCode is an xsd:string."@en
+    ] .
+
+cdom:ModelReferenceShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ModelReference ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasTechnicalProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ModelReference is attached to its component with cdom:HasTechnicalProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ModelReference has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:ModelReference is an xsd:string."@en
+    ] .
+
+cdom:ManufacturerShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Manufacturer ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasTechnicalProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:Manufacturer is attached to its component with cdom:HasTechnicalProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:Manufacturer has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:Manufacturer is an xsd:string."@en
+    ] .
+
+cdom:SpecialUseShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SpecialUse ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSpecialUseProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:SpecialUse is attached to its component with cdom:HasSpecialUseProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:SpecialUse has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:SpecialUse is an xsd:string."@en
+    ] .
+
+cdom:UsageDescriptionShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:UsageDescription ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSpecialUseProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:UsageDescription is attached to its component with cdom:HasSpecialUseProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:UsageDescription has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:UsageDescription is an xsd:string."@en
+    ] .
+
+cdom:CirculationSpaceShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:CirculationSpace ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSpecialUseProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:CirculationSpace is attached to its component with cdom:HasSpecialUseProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:CirculationSpace has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:CirculationSpace is an xsd:boolean."@en
+    ] .
+
+cdom:ResidentGenderShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ResidentGender ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSpecialUseProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ResidentGender is attached to its component with cdom:HasSpecialUseProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ResidentGender has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:ResidentGender is an xsd:string."@en
+    ] .
+
+cdom:FurnitureKindShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FurnitureKind ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSpecialUseProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:FurnitureKind is attached to its component with cdom:HasSpecialUseProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:FurnitureKind has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:FurnitureKind is an xsd:string."@en
+    ] .
+
+cdom:RoofTypeShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RoofType ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasStructuralProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:RoofType is attached to its component with cdom:HasStructuralProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:RoofType has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:RoofType is an xsd:string."@en
+    ] .
+
+cdom:NetFloorAreaShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NetFloorArea ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:NetFloorArea is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:NetFloorArea has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:NetFloorArea is an xsd:decimal."@en
+    ] .
+
+cdom:GrossFloorAreaShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:GrossFloorArea ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:GrossFloorArea is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:GrossFloorArea has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:GrossFloorArea is an xsd:decimal."@en
+    ] .
+
+cdom:ProjectedAreaShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ProjectedArea ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ProjectedArea is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ProjectedArea has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:ProjectedArea is an xsd:decimal."@en
+    ] .
+
+cdom:OutlineAreaShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:OutlineArea ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:OutlineArea is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:OutlineArea has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:OutlineArea is an xsd:decimal."@en
+    ] .
+
+cdom:OutlinePerimeterShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:OutlinePerimeter ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:OutlinePerimeter is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:OutlinePerimeter has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:OutlinePerimeter is an xsd:decimal."@en
+    ] .
+
+cdom:HeightShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Height ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:Height is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:Height has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:Height is an xsd:decimal."@en
+    ] .
+
+cdom:ParapetHeightShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ParapetHeight ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ParapetHeight is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ParapetHeight has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:ParapetHeight is an xsd:decimal."@en
+    ] .
+
+cdom:ClearHeightShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ClearHeight ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ClearHeight is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ClearHeight has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:ClearHeight is an xsd:decimal."@en
+    ] .
+
+cdom:ClearWidthShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ClearWidth ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ClearWidth is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ClearWidth has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:ClearWidth is an xsd:decimal."@en
+    ] .
+
+cdom:ClearDepthShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ClearDepth ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ClearDepth is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ClearDepth has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:ClearDepth is an xsd:decimal."@en
+    ] .
+
+cdom:PitchAngleShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:PitchAngle ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:PitchAngle is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:PitchAngle has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:PitchAngle is an xsd:decimal."@en
+    ] .
+
+cdom:RiserHeightShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RiserHeight ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:RiserHeight is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:RiserHeight has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:RiserHeight is an xsd:decimal."@en
+    ] .
+
+cdom:TreadLengthShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:TreadLength ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:TreadLength is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:TreadLength has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:TreadLength is an xsd:decimal."@en
+    ] .
+
+cdom:NumberOfRisersShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NumberOfRisers ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:NumberOfRisers is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:NumberOfRisers has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateIntegerShape ;
+        sh:message "The value of a cdom:NumberOfRisers is an xsd:integer."@en
+    ] .
+
+cdom:NumberOfTreadsShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NumberOfTreads ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:NumberOfTreads is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:NumberOfTreads has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateIntegerShape ;
+        sh:message "The value of a cdom:NumberOfTreads is an xsd:integer."@en
+    ] .
+
+cdom:NumberOfStoreysShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NumberOfStoreys ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasDimensionProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:NumberOfStoreys is attached to its component with cdom:HasDimensionProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:NumberOfStoreys has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateIntegerShape ;
+        sh:message "The value of a cdom:NumberOfStoreys is an xsd:integer."@en
+    ] .
+
+cdom:PersonCapacityShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:PersonCapacity ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasOccupancyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:PersonCapacity is attached to its component with cdom:HasOccupancyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:PersonCapacity has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateIntegerShape ;
+        sh:message "The value of a cdom:PersonCapacity is an xsd:integer."@en
+    ] .
+
+cdom:LoadCapacityShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:LoadCapacity ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasOccupancyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:LoadCapacity is attached to its component with cdom:HasOccupancyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:LoadCapacity has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:LoadCapacity is an xsd:decimal."@en
+    ] .
+
+cdom:OccupantCountShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:OccupantCount ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasOccupancyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:OccupantCount is attached to its component with cdom:HasOccupancyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:OccupantCount has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateIntegerShape ;
+        sh:message "The value of a cdom:OccupantCount is an xsd:integer."@en
+    ] .
+
+cdom:AreaPerOccupantShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:AreaPerOccupant ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasOccupancyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:AreaPerOccupant is attached to its component with cdom:HasOccupancyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:AreaPerOccupant has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:AreaPerOccupant is an xsd:decimal."@en
+    ] .
+
+cdom:WheelchairAccessibleShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:WheelchairAccessible ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasAccessibilityProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:WheelchairAccessible is attached to its component with cdom:HasAccessibilityProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:WheelchairAccessible has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:WheelchairAccessible is an xsd:boolean."@en
+    ] .
+
+cdom:PubliclyAccessibleShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:PubliclyAccessible ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasAccessibilityProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:PubliclyAccessible is attached to its component with cdom:HasAccessibilityProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:PubliclyAccessible has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:PubliclyAccessible is an xsd:boolean."@en
+    ] .
+
+cdom:RoofAccessibleShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RoofAccessible ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasAccessibilityProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:RoofAccessible is attached to its component with cdom:HasAccessibilityProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:RoofAccessible has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:RoofAccessible is an xsd:boolean."@en
+    ] .
+
+cdom:FireResistanceRatingShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FireResistanceRating ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSafetyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:FireResistanceRating is attached to its component with cdom:HasSafetyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:FireResistanceRating has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:FireResistanceRating is an xsd:string."@en
+    ] .
+
+cdom:FireResistanceDurationShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FireResistanceDuration ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSafetyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:FireResistanceDuration is attached to its component with cdom:HasSafetyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:FireResistanceDuration has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateIntegerShape ;
+        sh:message "The value of a cdom:FireResistanceDuration is an xsd:integer."@en
+    ] .
+
+cdom:FireExitShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FireExit ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSafetyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:FireExit is attached to its component with cdom:HasSafetyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:FireExit has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:FireExit is an xsd:boolean."@en
+    ] .
+
+cdom:SelfClosingShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SelfClosing ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSafetyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:SelfClosing is attached to its component with cdom:HasSafetyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:SelfClosing has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:SelfClosing is an xsd:boolean."@en
+    ] .
+
+cdom:SmokeStopShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SmokeStop ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSafetyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:SmokeStop is attached to its component with cdom:HasSafetyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:SmokeStop has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:SmokeStop is an xsd:boolean."@en
+    ] .
+
+cdom:FirefightingLiftShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FirefightingLift ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSafetyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:FirefightingLift is attached to its component with cdom:HasSafetyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:FirefightingLift has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:FirefightingLift is an xsd:boolean."@en
+    ] .
+
+cdom:RequiredHeadroomShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RequiredHeadroom ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSafetyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:RequiredHeadroom is attached to its component with cdom:HasSafetyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:RequiredHeadroom has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:RequiredHeadroom is an xsd:decimal."@en
+    ] .
+
+cdom:NonSlipSurfaceShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NonSlipSurface ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasSafetyProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:NonSlipSurface is attached to its component with cdom:HasSafetyProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:NonSlipSurface has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:NonSlipSurface is an xsd:boolean."@en
+    ] .
+
+cdom:LoadBearingShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:LoadBearing ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasStructuralProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:LoadBearing is attached to its component with cdom:HasStructuralProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:LoadBearing has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:LoadBearing is an xsd:boolean."@en
+    ] .
+
+cdom:ThermalTransmittanceShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ThermalTransmittance ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ThermalTransmittance is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ThermalTransmittance has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:ThermalTransmittance is an xsd:decimal."@en
+    ] .
+
+cdom:GlazingAreaFractionShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:GlazingAreaFraction ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:GlazingAreaFraction is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:GlazingAreaFraction has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:GlazingAreaFraction is an xsd:decimal."@en
+    ] .
+
+cdom:CoolingSetpointShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:CoolingSetpoint ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:CoolingSetpoint is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:CoolingSetpoint has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:CoolingSetpoint is an xsd:decimal."@en
+    ] .
+
+cdom:AirChangeRateShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:AirChangeRate ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:AirChangeRate is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:AirChangeRate has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:AirChangeRate is an xsd:decimal."@en
+    ] .
+
+cdom:InternalGainDensityShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:InternalGainDensity ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:InternalGainDensity is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:InternalGainDensity has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:InternalGainDensity is an xsd:decimal."@en
+    ] .
+
+cdom:SolarHeatGainCoefficientShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SolarHeatGainCoefficient ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:SolarHeatGainCoefficient is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:SolarHeatGainCoefficient has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:SolarHeatGainCoefficient is an xsd:decimal."@en
+    ] .
+
+cdom:CoolingCapacityShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:CoolingCapacity ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:CoolingCapacity is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:CoolingCapacity has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:CoolingCapacity is an xsd:decimal."@en
+    ] .
+
+cdom:EnergyEfficiencyRatioShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:EnergyEfficiencyRatio ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:EnergyEfficiencyRatio is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:EnergyEfficiencyRatio has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:EnergyEfficiencyRatio is an xsd:decimal."@en
+    ] .
+
+cdom:ArealHeatCapacityShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ArealHeatCapacity ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ArealHeatCapacity is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ArealHeatCapacity has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:ArealHeatCapacity is an xsd:decimal."@en
+    ] .
+
+cdom:SolarAbsorptanceShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SolarAbsorptance ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:SolarAbsorptance is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:SolarAbsorptance has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:SolarAbsorptance is an xsd:decimal."@en
+    ] .
+
+cdom:ShadingFactorShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ShadingFactor ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ShadingFactor is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ShadingFactor has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:ShadingFactor is an xsd:decimal."@en
+    ] .
+
+cdom:NominalAirFlowShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NominalAirFlow ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:NominalAirFlow is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:NominalAirFlow has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:NominalAirFlow is an xsd:decimal."@en
+    ] .
+
+cdom:NormalLoadFactorShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NormalLoadFactor ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasTechnicalProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:NormalLoadFactor is attached to its component with cdom:HasTechnicalProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:NormalLoadFactor has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:NormalLoadFactor is an xsd:decimal."@en
+    ] .
+
+cdom:HeatReleaseFractionShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:HeatReleaseFraction ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasThermalBasedProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:HeatReleaseFraction is attached to its component with cdom:HasThermalBasedProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:HeatReleaseFraction has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:HeatReleaseFraction is an xsd:decimal."@en
+    ] .
+
+cdom:TemperatureUncertaintyShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:TemperatureUncertainty ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasTechnicalProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:TemperatureUncertainty is attached to its component with cdom:HasTechnicalProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:TemperatureUncertainty has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:TemperatureUncertainty is an xsd:decimal."@en
+    ] .
+
+cdom:RelativeUncertaintyShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RelativeUncertainty ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasTechnicalProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:RelativeUncertainty is attached to its component with cdom:HasTechnicalProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:RelativeUncertainty has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateDecimalShape ;
+        sh:message "The value of a cdom:RelativeUncertainty is an xsd:decimal."@en
+    ] .
+
+cdom:IsExternalShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:IsExternal ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasStructuralProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:IsExternal is attached to its component with cdom:HasStructuralProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:IsExternal has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:IsExternal is an xsd:boolean."@en
+    ] .
+
+cdom:AboveGroundShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:AboveGround ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasStructuralProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:AboveGround is attached to its component with cdom:HasStructuralProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:AboveGround has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:AboveGround is an xsd:boolean."@en
+    ] .
+
+cdom:EntranceLevelShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:EntranceLevel ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasAccessibilityProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:EntranceLevel is attached to its component with cdom:HasAccessibilityProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:EntranceLevel has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:EntranceLevel is an xsd:boolean."@en
+    ] .
+
+cdom:LiftAvailableShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:LiftAvailable ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasAccessibilityProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:LiftAvailable is attached to its component with cdom:HasAccessibilityProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:LiftAvailable has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:LiftAvailable is an xsd:boolean."@en
+    ] .
+
+cdom:LevelsServedShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:LevelsServed ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasAccessibilityProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:LevelsServed is attached to its component with cdom:HasAccessibilityProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:LevelsServed has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateIntegerShape ;
+        sh:message "The value of a cdom:LevelsServed is an xsd:integer."@en
+    ] .
+
+cdom:OperationalStatusShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:OperationalStatus ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasMaintenanceProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:OperationalStatus is attached to its component with cdom:HasMaintenanceProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:OperationalStatus has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:OperationalStatus is an xsd:string."@en
+    ] .
+
+cdom:ListedHeritageShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ListedHeritage ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasMaintenanceProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:ListedHeritage is attached to its component with cdom:HasMaintenanceProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:ListedHeritage has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateBooleanShape ;
+        sh:message "The value of a cdom:ListedHeritage is an xsd:boolean."@en
+    ] .
+
+cdom:LampTypeShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:LampType ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasTechnicalProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:LampType is attached to its component with cdom:HasTechnicalProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:LampType has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:LampType is an xsd:string."@en
+    ] .
+
+cdom:AccessModeShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:AccessMode ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasTechnicalProperty ] ;
+        sh:minCount 1 ;
+        sh:message "A cdom:AccessMode is attached to its component with cdom:HasTechnicalProperty."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A cdom:AccessMode has at most one current state."@en
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:node cdom:StateStringShape ;
+        sh:message "The value of a cdom:AccessMode is an xsd:string."@en
+    ] .
+

@@ -1,0 +1,74 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.9.0 - checks of the evaluation of fault detection that need SPARQL (SHACL-SPARQL): not loaded in GraphDB, run
+# by the consistency report. They read all graphs (GRAPH ?g where the graph matters).
+
+cdsh:faultEvalPrefixes
+    sh:declare [ sh:prefix "cdom" ; sh:namespace "https://digital_twin.org/campusDomain#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "bot"  ; sh:namespace "https://w3id.org/bot#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "opm"  ; sh:namespace "https://w3id.org/opm#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "dct"  ; sh:namespace "http://purl.org/dc/terms/"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "dcat" ; sh:namespace "http://www.w3.org/ns/dcat#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .
+
+cdsh:InjectionModeFitsCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultInjection ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:faultEvalPrefixes ;
+        sh:message "The injected mode {?mode} is for {?cls}; {?c} is not one."@en ;
+        sh:select """SELECT $this ?mode ?cls ?c WHERE {
+            $this cdom:injectedMode ?mode ; cdom:faultOn ?c .
+            ?mode cdom:failureOf ?cls .
+            FILTER NOT EXISTS { ?mode cdom:failureOf ?any . ?c a/rdfs:subClassOf* ?any }
+        }""" ;
+    ] .
+
+cdsh:InjectionInRunGraphCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultInjection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultEvalPrefixes ;
+        sh:message "Injection of {?activity}, outside that activity's graph {?g} (cdom:runGraph)."@en ;
+        sh:select """SELECT $this ?activity ?g WHERE {
+            $this cdom:injectedBy ?activity .
+            ?activity cdom:runGraph ?g .
+            FILTER NOT EXISTS { GRAPH ?g { $this a cdom:FaultInjection } }
+        }""" ;
+    ] .
+
+cdsh:InjectionInsideStudyPeriodCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultInjection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultEvalPrefixes ;
+        sh:message "Injection starting {?t}, outside its study's period ({?start} – {?end})."@en ;
+        sh:select """SELECT $this ?t ?start ?end WHERE {
+            $this prov:startedAtTime ?t ; cdom:injectedBy/cdom:ofStudy/dct:temporal ?p .
+            ?p dcat:startDate ?start .
+            OPTIONAL { ?p dcat:endDate ?end }
+            FILTER (?t < ?start || (BOUND(?end) && ?t > ?end))
+        }""" ;
+    ] .
+
+cdsh:MatchSameStudyCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultDetection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultEvalPrefixes ;
+        sh:message "Matched with injection {?inj}, which is not of the study this detection's run works on."@en ;
+        sh:select """SELECT $this ?inj WHERE {
+            $this cdom:matchesInjection ?inj .
+            ?inj cdom:injectedBy/cdom:ofStudy ?study .
+            FILTER NOT EXISTS { $this prov:wasGeneratedBy/cdom:ofStudy ?study }
+        }""" ;
+    ] .

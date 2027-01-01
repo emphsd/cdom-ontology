@@ -1,0 +1,162 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix opm:    <https://w3id.org/opm#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.6.0 - valid time and record time (cdom.ttl: cdom:validFrom, cdom:validUntil,
+# cdom:Correction). Checks that need SPARQL (SHACL-SPARQL): not loaded in GraphDB, run by
+# `python -m ontology check`.
+#
+# The times of a thing, as every check reads them:
+#   from   cdom:validFrom, else prov:generatedAtTime              (included)
+#   until  cdom:validUntil, else prov:invalidatedAtTime            (excluded)
+# A thing with neither holds from the beginning / for ever. A state invalidated by a
+# cdom:Correction is retracted: it takes part in no timeline.
+#
+# These rules are about the main branch's timeline: they only compare states linked to
+# their property (or data point) in a graph that is not a branch's delta. A branch states
+# values over the main branch's on purpose; reading a branch is checked by the API's tests
+# (the branch view must say what the merge would make current).
+#
+# Why there is no rule "the current state begins after the earlier ones": it is wrong twice.
+# A planned state begins after the current one and is not current yet; a correction can
+# make current a state that begins before the one it retracts. What holds instead follows
+# from two rules below: the states of one property do not overlap, and the current one is
+# the one holding now. Then every state that ended before it is earlier, and every state
+# that begins after it is planned.
+
+cdsh:timePrefixes
+    sh:declare [ sh:prefix "cdom" ; sh:namespace "https://digital_twin.org/campusDomain#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "opm"  ; sh:namespace "https://w3id.org/opm#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "xsd"  ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .
+
+cdsh:ValidIntervalOrderCheck
+    a sh:NodeShape ;
+    rdfs:comment "A state or a component ends after it begins."@en ;
+    sh:targetClass opm:PropertyState , cdom:DigitalTwinComponent ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:timePrefixes ;
+        sh:message "Valid until {?until} is before valid from {?from}."@en ,
+                   "Valable jusqu'au {?until}, avant le début {?from}."@fr ;
+        sh:select """SELECT $this ?from ?until WHERE {
+            OPTIONAL { $this cdom:validFrom ?vf }       OPTIONAL { $this prov:generatedAtTime ?gen }
+            OPTIONAL { $this cdom:validUntil ?vu }      OPTIONAL { $this prov:invalidatedAtTime ?inv }
+            BIND (COALESCE(?vf, ?gen) AS ?from)
+            BIND (COALESCE(?vu, ?inv) AS ?until)
+            FILTER (BOUND(?from) && BOUND(?until) && ?until < ?from)
+        }""" ;
+    ] .
+
+cdsh:SingleValidFromCheck
+    a sh:NodeShape ;
+    rdfs:comment """A thing begins once: at most one cdom:validFrom in the main branch's graphs. Two
+        starts (a thing dated twice, by two tools or two imports) leave every reader picking one
+        at random. Re-dating replaces the start (python -m datasets date-created, set-valid-from)."""@en ;
+    sh:targetClass opm:PropertyState , cdom:DigitalTwinComponent , bot:Element , bot:Zone , cdom:TwinDataset ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:timePrefixes ;
+        sh:message "{?n} valid-from dates ({?first} … {?last}): one start per thing."@en ,
+                   "{?n} dates de début ({?first} … {?last}) : une seule par chose."@fr ;
+        sh:select """SELECT $this (COUNT(DISTINCT ?vf) AS ?n) (MIN(?vf) AS ?first) (MAX(?vf) AS ?last) WHERE {
+            GRAPH ?g { $this cdom:validFrom ?vf }
+            FILTER NOT EXISTS { ?b cdom:deltaGraph ?g }
+        } GROUP BY $this HAVING (COUNT(DISTINCT ?vf) > 1)""" ;
+    ] .
+
+cdsh:NoOverlapInSlotCheck
+    a sh:NodeShape ;
+    rdfs:comment """Two states of one property (or one attribute of a data point) never hold at
+        the same time, unless one is retracted: the campus has one value at a time."""@en ;
+    sh:targetClass opm:PropertyState ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:timePrefixes ;
+        sh:message "Overlaps {?other} of the same property in valid time ({?from} – {?until} and {?from2} – {?until2})."@en ,
+                   "Chevauche {?other}, état de la même propriété ({?from} – {?until} et {?from2} – {?until2})."@fr ;
+        sh:select """SELECT $this ?other ?from ?until ?from2 ?until2 WHERE {
+            GRAPH ?g { ?holder ?link $this }
+            FILTER NOT EXISTS { ?b cdom:deltaGraph ?g }
+            FILTER NOT EXISTS { ?holder a opm:PropertyState }
+            GRAPH ?g2 { ?holder ?link ?other }
+            FILTER NOT EXISTS { ?b2 cdom:deltaGraph ?g2 }
+            ?other a opm:PropertyState .
+            FILTER (STR($this) < STR(?other))
+            FILTER NOT EXISTS { $this prov:wasInvalidatedBy/a cdom:Correction }
+            FILTER NOT EXISTS { ?other prov:wasInvalidatedBy/a cdom:Correction }
+            OPTIONAL { $this cdom:validFrom ?vf1 }    OPTIONAL { $this prov:generatedAtTime ?gen1 }
+            OPTIONAL { $this cdom:validUntil ?vu1 }   OPTIONAL { $this prov:invalidatedAtTime ?inv1 }
+            OPTIONAL { ?other cdom:validFrom ?vf2 }   OPTIONAL { ?other prov:generatedAtTime ?gen2 }
+            OPTIONAL { ?other cdom:validUntil ?vu2 }  OPTIONAL { ?other prov:invalidatedAtTime ?inv2 }
+            BIND (COALESCE(?vf1, ?gen1) AS ?from)   BIND (COALESCE(?vu1, ?inv1) AS ?until)
+            BIND (COALESCE(?vf2, ?gen2) AS ?from2)  BIND (COALESCE(?vu2, ?inv2) AS ?until2)
+            BIND (COALESCE(?from,  "0001-01-01T00:00:00Z"^^xsd:dateTime) AS ?a1)
+            BIND (COALESCE(?until, "9999-12-31T00:00:00Z"^^xsd:dateTime) AS ?e1)
+            BIND (COALESCE(?from2, "0001-01-01T00:00:00Z"^^xsd:dateTime) AS ?a2)
+            BIND (COALESCE(?until2,"9999-12-31T00:00:00Z"^^xsd:dateTime) AS ?e2)
+            FILTER (?a1 < ?e2 && ?a2 < ?e1)
+        }""" ;
+    ] .
+
+cdsh:CurrentHoldsNowCheck
+    a sh:NodeShape ;
+    rdfs:comment """The current state holds now. A current state that ended, or one that only
+        begins later, means a scheduled change was not applied."""@en ;
+    sh:targetClass opm:CurrentPropertyState ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:timePrefixes ;
+        sh:message "Marked current but valid {?from} – {?until}: a scheduled change was not applied."@en ,
+                   "Marqué courant mais valable {?from} – {?until} : un changement prévu n'a pas été appliqué."@fr ;
+        sh:select """SELECT $this ?from ?until WHERE {
+            GRAPH ?g { ?holder ?link $this }
+            FILTER NOT EXISTS { ?b cdom:deltaGraph ?g }
+            OPTIONAL { $this cdom:validFrom ?vf }       OPTIONAL { $this prov:generatedAtTime ?gen }
+            OPTIONAL { $this cdom:validUntil ?vu }      OPTIONAL { $this prov:invalidatedAtTime ?inv }
+            BIND (COALESCE(?vf, ?gen) AS ?from)
+            BIND (COALESCE(?vu, ?inv) AS ?until)
+            FILTER ((BOUND(?from) && ?from > NOW()) || (BOUND(?until) && ?until <= NOW()))
+        }""" ;
+    ] .
+
+cdsh:CurrentNotRetractedCheck
+    a sh:NodeShape ;
+    rdfs:comment "A retracted state is never current."@en ;
+    sh:targetClass opm:CurrentPropertyState ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:timePrefixes ;
+        sh:message "Marked current but retracted by the correction {?by}."@en ,
+                   "Marqué courant mais retiré par la correction {?by}."@fr ;
+        sh:select """SELECT $this ?by WHERE {
+            $this prov:wasInvalidatedBy ?by . ?by a cdom:Correction .
+        }""" ;
+    ] .
+
+cdsh:DueStateIsCurrentCheck
+    a sh:NodeShape ;
+    rdfs:comment """A state of the main branch that holds now is the current one: a planned
+        value whose time has come was promoted."""@en ;
+    sh:targetClass opm:PropertyState ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:timePrefixes ;
+        sh:message "Holds now (valid from {?from}) but is not marked current: a scheduled change was not applied."@en ,
+                   "Valable maintenant (depuis le {?from}) mais pas marqué courant : un changement prévu n'a pas été appliqué."@fr ;
+        sh:select """SELECT $this ?from WHERE {
+            GRAPH ?g { ?holder ?link $this }
+            FILTER NOT EXISTS { ?b cdom:deltaGraph ?g }
+            FILTER NOT EXISTS { ?holder a opm:PropertyState }
+            FILTER NOT EXISTS { $this a opm:CurrentPropertyState }
+            FILTER NOT EXISTS { $this prov:wasInvalidatedBy/a cdom:Correction }
+            OPTIONAL { $this cdom:validFrom ?vf }       OPTIONAL { $this prov:generatedAtTime ?gen }
+            OPTIONAL { $this cdom:validUntil ?vu }      OPTIONAL { $this prov:invalidatedAtTime ?inv }
+            BIND (COALESCE(?vf, ?gen) AS ?from)
+            BIND (COALESCE(?vu, ?inv) AS ?until)
+            FILTER ((!BOUND(?from) || ?from <= NOW()) && (!BOUND(?until) || ?until > NOW()))
+        }""" ;
+    ] .

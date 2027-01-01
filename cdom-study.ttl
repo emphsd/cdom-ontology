@@ -1,0 +1,625 @@
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dcat:   <http://www.w3.org/ns/dcat#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix opm:    <https://w3id.org/opm#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix sosa:   <http://www.w3.org/ns/sosa/> .
+@prefix qudt:   <http://qudt.org/schema/qudt/> .
+
+# =============================================================================
+# cdom 0.9.0 - studies: inquiries on branches of the campus, and the runs of models they
+# make. Load into the schema graph after cdom-meta.ttl and cdom-branch.ttl.
+#
+# What changed in 0.9.0. A study is no longer a project, and no longer the holder of a
+# delta. The data a study works on is a branch (cdom-branch.ttl): the main branch, the
+# campus as it is, or a hypothetical branch (an added machine, a renovation). What a
+# deployment shows is a project (cdom-meta.ttl). A study is the inquiry: a question asked
+# of one or more branches, answered by runs of a model on them. The 0.8.0 studies, their
+# deltas and their runs are not migrated: they are made again in this form.
+#
+# The frame. The terms follow Zeigler's theory of modelling and simulation: the source
+# system is the campus as a branch holds it; the model is a simulation model, described by
+# its card (cdom:SimulationModel); the simulator is the code that runs it (its version,
+# cdom:modelVersion); the experimental frame is what a study and a run's scenario state
+# together - which subjects and quantities are observed, over which boundary
+# (cdom:hasScope), in which period, under which conditions. The levels follow the ISA model
+# (Investigation, Study, Assay): a study groups runs (assays) that answer one question.
+#
+# A study
+# - examines one or more branches (cdom:onBranch), one of them possibly its reference
+#   (cdom:referenceBranch): a what-if compares the branch that holds the change with the
+#   branch without it, usually the main branch. A follow-up or a forecast examines the main
+#   branch alone; a sizing study several variants of the same change;
+# - says what it is about: its kind (cdom:studyKind), its question (cdom:purpose), its
+#   subjects (cdom:hasSubject, components of any branch it examines, including ones only a
+#   hypothetical branch has), its quantities of interest (cdom:quantityOfInterest);
+# - says what it models: its scope (cdom:hasScope, the zones whose physics is simulated,
+#   the system boundary) and its period (dct:temporal, the period of the campus it is
+#   about);
+# - names its model (cdom:usesModel), whose card says what it can compute for which
+#   subjects; the study's subjects and quantities are checked against it before a run;
+# - is open, concluded or abandoned (cdom:studyStatus). It merges nothing: deciding is done
+#   on a branch (cdom:Merge, cdom-branch.ttl), and a study is the argument for it.
+#
+# A run (cdom:Simulation)
+# - is a run of one model on one branch (cdom:onBranch), of one study (cdom:ofStudy);
+# - reads that branch by the branch read rule at a valid time (cdom:modelAsOf) and record
+#   time (cdom:recordedAsOf), and keeps a copy of what it read with its results, so it can
+#   be repeated after the branch has moved;
+# - is asked to do something by its scenario (cdom:SimulationScenario): the period, the
+#   time step, the weather, the seed, the spread, the machines' usage, the faults to
+#   inject. These are the exogenous conditions: what happens to the campus, not what it
+#   is. What the campus is (machines, values, profiles) is the branch's. So two runs of a
+#   study on the same scenario and two branches compare two states of the campus; two runs
+#   on the same branch and two scenarios compare two sets of conditions;
+# - generates results (cdom:SimulationResult): files of the object storage, in no branch's
+#   catalogue and never merged. A deployment may show them (cdom:showsResult). What it writes
+#   to the graph about simulated events (the faults it injected, the detections a detector
+#   raised on its series) goes to its own named graph (cdom:runGraph), never to a branch.
+# The 0.7.3 "campus only" run (the study's delta left out) is now the run of the same
+# scenario on the reference branch, its result compared with (cdom:comparedWith).
+#
+# Observations and simulations. Measured series are observations of the real campus, in
+# the main branch's catalogue. A run on a hypothetical branch may use them for the
+# components it shares with the main branch (a forecast from their history, the weather
+# station); the components it adds have only simulated data. Simulated series are never
+# observations (cdom:SimulationResult and cdom:ExportedSeries are disjoint from
+# cdom:ObservationDataset).
+# =============================================================================
+
+<https://digital_twin.org/campusDomain/study>
+    a owl:Ontology ;
+    rdfs:comment "0.7.0 to 0.8.0: a study was a project with a delta graph; see the 0.8.0 file. 0.9.0: a study is an inquiry on branches (cdom:onBranch, cdom:referenceBranch), not a project; the graphs, the pin, the rebase and the merge moved to the branch (cdom-branch.ttl), the display to the deployment (cdom-meta.ttl); a run is a run of a model on one branch (cdom:onBranch) read at a valid and a record time (cdom:modelAsOf, cdom:recordedAsOf); cdom:campusOnly is replaced by a run on the reference branch; a study is open, concluded or abandoned."@en ;
+    dct:title "Campus Domain Ontology (cdom) - studies module"@en ;
+    dct:creator "Y.L" ;
+    owl:versionInfo "0.9.0" ;
+    owl:imports <https://digital_twin.org/campusDomain/branch> ;
+    rdfs:seeAlso
+        <https://isa-specs.readthedocs.io/en/latest/isamodel.html> ,
+        <https://w3id.org/cdc> .
+
+
+# ---------------------------------------------------------------------------
+# The study
+# ---------------------------------------------------------------------------
+
+cdom:Study
+    a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    owl:disjointWith cdom:Project , cdom:Branch ;
+    rdfs:label "Study"@en , "Étude"@fr ;
+    skos:altLabel "inquiry"@en , "investigation"@en , "enquête"@fr ;
+    rdfs:comment """An inquiry on the campus: a question (cdom:purpose) about some subjects
+        (cdom:hasSubject) and quantities (cdom:quantityOfInterest), asked of one or more
+        branches (cdom:onBranch) over a scope (cdom:hasScope) and a period (dct:temporal),
+        and answered by runs of a model (cdom:Simulation, cdom:ofStudy). It holds no data
+        of the campus and changes none: a decision it supports is taken on a branch (a merge).
+        A follow-up, a forecast, the assessment of a change, the sizing of an equipment, a
+        test of fault detectors."""@en ;
+    skos:scopeNote """A study in the sense of the ISA model (Investigation / Study / Assay): it
+        groups the runs (assays) that answer one question. Its experimental frame, in
+        Zeigler's sense, is what it states with its runs' scenarios: what is observed, over
+        which boundary, under which conditions."""@en .
+
+cdom:onBranch
+    a owl:ObjectProperty ;
+    rdfs:label "on branch"@en , "sur la branche"@fr ;
+    rdfs:comment """A branch a study examines (one or more), or the branch a run read (exactly
+        one). A run of a study is on one of the study's branches. No domain: used by studies
+        and runs."""@en ;
+    rdfs:range cdom:Branch .
+
+cdom:referenceBranch
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cdom:onBranch ;
+    rdfs:label "reference branch"@en , "branche de référence"@fr ;
+    skos:altLabel "baseline"@en , "état de référence"@fr ;
+    rdfs:comment """The branch a study compares the others with: the campus without the change,
+        usually the main branch. A what-if run on another branch is compared with the run of
+        the same scenario on it (cdom:comparedWith)."""@en ;
+    rdfs:domain cdom:Study ;
+    rdfs:range cdom:Branch .
+
+cdom:purpose
+    a owl:DatatypeProperty ;
+    rdfs:label "purpose"@en , "objet"@fr ;
+    skos:altLabel "question"@en , "question"@fr ;
+    rdfs:comment """What the study is for: its question, in one sentence ("does the test bench
+        overheat the HEC lab in summer?"); dct:description for more."""@en ;
+    rdfs:domain cdom:Study ;
+    rdfs:range xsd:string .
+
+cdom:studyStatus
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "study status"@en , "état de l'étude"@fr ;
+    rdfs:comment """"open" (runs are being made), "concluded" (its answer is given, in its
+        dct:description or a document it links to; its runs stay readable) or "abandoned".
+        Independent of its branches' status: a branch may be merged or abandoned whatever the
+        studies on it concluded."""@en ;
+    rdfs:domain cdom:Study ;
+    rdfs:range xsd:string .
+
+# ---------------------------------------------------------------------------
+# What a study is about (0.8.0): kind, subjects, quantities, model
+# ---------------------------------------------------------------------------
+#
+# A study's scope (cdom:hasScope) is what it models: the system boundary, the zones whose
+# physics is simulated. What it is about is said apart, because the two differ: a study of a
+# machine models the room around it (its environment acts on it), a study of a room's comfort
+# models its neighbours. So a study has
+#   - a kind (cdom:studyKind): assessing a change, forecasting, sizing, testing detectors,
+#     following up;
+#   - a question (cdom:purpose);
+#   - subjects (cdom:hasSubject): the features of interest, in SOSA's sense - rooms, zones,
+#     machines, systems, including components that exist only in a hypothetical branch it
+#     examines (a machine being considered);
+#   - quantities of interest (cdom:quantityOfInterest), QUDT quantity kinds;
+#   - the simulation model it uses (cdom:usesModel), described by a card
+#     (cdom:SimulationModel) that says what it can compute for which subjects: a run checks the
+#     study's subjects and quantities against it, so what the model cannot answer is said
+#     before it runs, not lost after.
+
+cdom:StudyKind
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Kind of study"@en , "Type d'étude"@fr .
+
+cdom:StudyKinds
+    a skos:ConceptScheme ;
+    rdfs:label "Kinds of study"@en , "Types d'étude"@fr ;
+    skos:hasTopConcept cdom:AssessChange , cdom:Forecast , cdom:Sizing , cdom:DetectorTest , cdom:FollowUp .
+
+cdom:AssessChange
+    a cdom:StudyKind ; skos:inScheme cdom:StudyKinds ; skos:topConceptOf cdom:StudyKinds ;
+    skos:prefLabel "Assess a change"@en , "Évaluer un changement"@fr ;
+    skos:altLabel "what-if"@en ;
+    skos:definition "Compare the campus as it is with the campus as the study changes it (a machine added, a value changed, a usage), on the same weather and schedules."@en .
+cdom:Forecast
+    a cdom:StudyKind ; skos:inScheme cdom:StudyKinds ; skos:topConceptOf cdom:StudyKinds ;
+    skos:prefLabel "Forecast"@en , "Prévoir"@fr ;
+    skos:definition "Project quantities of interest over a coming period from the campus's history (consumption, temperatures)."@en .
+cdom:Sizing
+    a cdom:StudyKind ; skos:inScheme cdom:StudyKinds ; skos:topConceptOf cdom:StudyKinds ;
+    skos:prefLabel "Size equipment"@en , "Dimensionner"@fr ;
+    skos:definition "Find the capacity or the setting that meets a requirement (the cooling power that keeps a room within its comfort limits)."@en .
+cdom:DetectorTest
+    a cdom:StudyKind ; skos:inScheme cdom:StudyKinds ; skos:topConceptOf cdom:StudyKinds ;
+    skos:prefLabel "Test detectors"@en , "Tester les détecteurs"@fr ;
+    skos:definition "Inject known faults into simulated data and score the fault detectors against them."@en .
+cdom:FollowUp
+    a cdom:StudyKind ; skos:inScheme cdom:StudyKinds ; skos:topConceptOf cdom:StudyKinds ;
+    skos:prefLabel "Follow up"@en , "Suivre"@fr ;
+    skos:definition "Watch part of the campus over a period (an energy follow-up, a renovation's effect) without simulating changes."@en .
+
+cdom:studyKind
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "kind of study"@en , "type d'étude"@fr ;
+    rdfs:domain cdom:Study ;
+    rdfs:range cdom:StudyKind .
+
+cdom:hasSubject
+    a owl:ObjectProperty ;
+    rdfs:label "has subject"@en , "a pour sujet"@fr ;
+    skos:altLabel "feature of interest"@en , "objet d'étude"@fr ;
+    rdfs:comment """What the study is about: a room, a zone, a machine, a system - a feature of
+        interest in SOSA's sense (sosa:FeatureOfInterest), whose quantities of interest the
+        study's results observe. A subject is a component of a branch the study examines,
+        possibly one only a hypothetical branch has (a machine being considered). It is
+        usually inside the study's scope; the scope models what acts on it."""@en ;
+    skos:closeMatch sosa:hasFeatureOfInterest ;
+    rdfs:domain cdom:Study .
+
+cdom:quantityOfInterest
+    a owl:ObjectProperty ;
+    rdfs:label "quantity of interest"@en , "grandeur d'intérêt"@fr ;
+    rdfs:comment "A quantity the study wants to know about its subjects (a QUDT quantity kind): air temperature, electricity, a machine's temperature…"@en ;
+    skos:closeMatch sosa:observedProperty ;
+    rdfs:domain cdom:Study ;
+    rdfs:range qudt:QuantityKind .
+
+cdom:SimulationModel
+    a owl:Class ;
+    rdfs:subClassOf sosa:Procedure , prov:Plan ;
+    rdfs:label "Simulation model"@en , "Modèle de simulation"@fr ;
+    rdfs:comment """A model a study's simulations run: reference data, described by a card
+        (what it is based on, how it behaves, what it applies to, what it produces, what it
+        needs, its documentation, its version, where it runs). The card says what the model
+        is; its documentation (cdom:modelDocumentation) says why it holds: its equations,
+        assumptions, defaults and validity. A procedure in SOSA's sense (the method an
+        observation or a simulation follows) and a plan in PROV's (what a run carried out)."""@en .
+
+cdom:ModelApproach
+    a owl:Class ; rdfs:subClassOf skos:Concept ;
+    rdfs:label "Modelling approach"@en , "Approche de modélisation"@fr ;
+    rdfs:comment "What a model is based on (one axis; its behaviour is the other)."@en .
+cdom:ModelApproaches
+    a skos:ConceptScheme ; rdfs:label "Modelling approaches"@en , "Approches de modélisation"@fr ;
+    skos:hasTopConcept cdom:PhysicsBased , cdom:DataDriven , cdom:Hybrid .
+cdom:PhysicsBased
+    a cdom:ModelApproach ; skos:inScheme cdom:ModelApproaches ; skos:topConceptOf cdom:ModelApproaches ;
+    skos:prefLabel "Physics-based"@en , "Physique"@fr ; skos:altLabel "white box"@en , "boîte blanche"@fr ;
+    skos:definition "Equations of the physics (heat balance, flows) with parameters read from the campus."@en .
+cdom:DataDriven
+    a cdom:ModelApproach ; skos:inScheme cdom:ModelApproaches ; skos:topConceptOf cdom:ModelApproaches ;
+    skos:prefLabel "Data-driven"@en , "Données"@fr ; skos:altLabel "black box"@en , "boîte noire"@fr , "statistical"@en ;
+    skos:definition "Learnt from measured series (a forecasting model, a statistical profile), without the physics."@en .
+cdom:Hybrid
+    a cdom:ModelApproach ; skos:inScheme cdom:ModelApproaches ; skos:topConceptOf cdom:ModelApproaches ;
+    skos:prefLabel "Hybrid"@en , "Hybride"@fr ; skos:altLabel "grey box"@en , "boîte grise"@fr ;
+    skos:definition "Physical structure whose parameters are fitted to measured series, or physics and learning combined."@en .
+
+cdom:ModelBehaviour
+    a owl:Class ; rdfs:subClassOf skos:Concept ;
+    rdfs:label "Model behaviour"@en , "Comportement du modèle"@fr ;
+    rdfs:comment "How a model's outputs vary for the same inputs (one axis; its approach is the other)."@en .
+cdom:ModelBehaviours
+    a skos:ConceptScheme ; rdfs:label "Model behaviours"@en , "Comportements de modèle"@fr ;
+    skos:hasTopConcept cdom:Deterministic , cdom:DeterministicWithStochasticInputs , cdom:Stochastic , cdom:Probabilistic .
+cdom:Deterministic
+    a cdom:ModelBehaviour ; skos:inScheme cdom:ModelBehaviours ; skos:topConceptOf cdom:ModelBehaviours ;
+    skos:prefLabel "Deterministic"@en , "Déterministe"@fr ;
+    skos:definition "The same inputs give the same outputs."@en .
+cdom:DeterministicWithStochasticInputs
+    a cdom:ModelBehaviour ; skos:inScheme cdom:ModelBehaviours ; skos:topConceptOf cdom:ModelBehaviours ;
+    skos:prefLabel "Deterministic, stochastic inputs"@en , "Déterministe, entrées aléatoires"@fr ;
+    skos:definition "Deterministic equations driven by drawn inputs (occupancy, sensor noise): reproducible for a given seed."@en .
+cdom:Stochastic
+    a cdom:ModelBehaviour ; skos:inScheme cdom:ModelBehaviours ; skos:topConceptOf cdom:ModelBehaviours ;
+    skos:prefLabel "Stochastic"@en , "Stochastique"@fr ;
+    skos:definition "Randomness is part of the model itself (a random process); a run is one realisation."@en .
+cdom:Probabilistic
+    a cdom:ModelBehaviour ; skos:inScheme cdom:ModelBehaviours ; skos:topConceptOf cdom:ModelBehaviours ;
+    skos:prefLabel "Probabilistic"@en , "Probabiliste"@fr ;
+    skos:definition "Outputs are distributions (quantiles, intervals), as a probabilistic forecaster gives."@en .
+
+cdom:modelApproach
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "approach"@en , "approche"@fr ;
+    rdfs:domain cdom:SimulationModel ; rdfs:range cdom:ModelApproach .
+cdom:modelBehaviour
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "behaviour"@en , "comportement"@fr ;
+    rdfs:domain cdom:SimulationModel ; rdfs:range cdom:ModelBehaviour .
+cdom:modelAppliesTo
+    a owl:ObjectProperty ;
+    rdfs:label "applies to"@en , "s'applique à"@fr ;
+    rdfs:comment "A class of components the model represents (bot:Space, cdom:Machine…), as a whole: what it can take as a subject. What it computes for each is cdom:hasModelOutput."@en ;
+    rdfs:domain cdom:SimulationModel ; rdfs:range owl:Class .
+cdom:hasModelOutput
+    a owl:ObjectProperty ;
+    rdfs:label "has output"@en , "a pour sortie"@fr ;
+    rdfs:comment """What the model computes, as pairs: a quantity for a class of subjects (the
+        air temperature of a space, the electricity of a machine). A pair, not two lists: a
+        model that gives rooms' temperatures does not give a machine's."""@en ;
+    skos:closeMatch <http://www.w3.org/ns/ssn/hasOutput> ;
+    rdfs:domain cdom:SimulationModel ; rdfs:range cdom:ModelOutput .
+cdom:ModelOutput
+    a owl:Class ;
+    rdfs:label "Model output"@en , "Sortie de modèle"@fr ;
+    rdfs:comment "One quantity a model computes for one class of subjects (cdom:outputFor, cdom:outputQuantity)."@en .
+cdom:outputFor
+    a owl:ObjectProperty ;
+    rdfs:label "for"@en , "pour"@fr ;
+    rdfs:comment "The class of subjects the output is computed for (its subclasses too)."@en ;
+    rdfs:domain cdom:ModelOutput ; rdfs:range owl:Class .
+cdom:outputQuantity
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "quantity"@en , "grandeur"@fr ;
+    rdfs:domain cdom:ModelOutput ; rdfs:range qudt:QuantityKind .
+cdom:requiresKind
+    a owl:ObjectProperty ;
+    rdfs:label "requires"@en , "nécessite"@fr ;
+    rdfs:comment "A property kind the model reads (a default stands in when a value is missing, and the run says so)."@en ;
+    rdfs:domain cdom:SimulationModel .
+cdom:modelDocumentation
+    a owl:DatatypeProperty ;
+    rdfs:label "documentation"@en , "documentation"@fr ;
+    rdfs:comment """Where the model's basis is written: a path in the application's repository
+        (docs/models/thermal_rc.md, served by the API) or a URL."""@en ;
+    rdfs:domain cdom:SimulationModel ; rdfs:range xsd:string .
+cdom:modelEndpoint
+    a owl:DatatypeProperty ;
+    rdfs:label "endpoint"@en , "point d'accès"@fr ;
+    rdfs:comment "The URL of the service that runs the model, for a model that runs elsewhere (a forecasting API); none: it runs in the API's workers."@en ;
+    skos:closeMatch dcat:endpointURL ;
+    rdfs:domain cdom:SimulationModel ; rdfs:range xsd:anyURI .
+cdom:modelAvailable
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "available"@en , "disponible"@fr ;
+    rdfs:comment "false: described but not runnable yet (planned); a study may name it, its runs are refused."@en ;
+    rdfs:domain cdom:SimulationModel ; rdfs:range xsd:boolean .
+
+cdom:usesModel
+    a owl:ObjectProperty ;
+    rdfs:label "uses model"@en , "utilise le modèle"@fr ;
+    rdfs:comment """The simulation model of a study (the one its runs use by default), or the one
+        a run (cdom:Simulation) used: with cdom:modelVersion, what reproduces it."""@en ;
+    rdfs:range cdom:SimulationModel .
+cdom:modelVersion
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "model version"@en , "version du modèle"@fr ;
+    rdfs:comment "The version of the model's code a run used (its release, or its commit)."@en ;
+    rdfs:domain cdom:Simulation ; rdfs:range xsd:string .
+
+
+# ---------------------------------------------------------------------------
+# Simulations: runs of a model on a branch, whose results are never merged
+# ---------------------------------------------------------------------------
+
+cdom:Simulation
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Simulation"@en , "Simulation"@fr ;
+    skos:altLabel "run"@en , "forecast"@en , "prévision"@fr , "exécution"@fr ;
+    rdfs:comment """A run of a model (cdom:usesModel, cdom:modelVersion) on one branch
+        (cdom:onBranch), for a study (cdom:ofStudy): it reads the branch by the branch read
+        rule at cdom:modelAsOf (valid time) and cdom:recordedAsOf (record time), under the
+        conditions of its scenario (cdom:usesScenario), and generates result datasets
+        (cdom:SimulationResult, prov:wasGeneratedBy). The code that ran it is its
+        prov:wasAssociatedWith (a prov:SoftwareAgent), its model the plan of that
+        association. It changes nothing in the campus: what is decided is a change of a
+        branch, not a result."""@en ;
+    skos:scopeNote """The distinction between the changes one decides (merged) and the
+        estimates of what one does not control (kept as results) is the one of Palantir
+        Foundry's scenarios between actions and models."""@en .
+
+cdom:ofStudy
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "of study"@en , "de l'étude"@fr ;
+    rdfs:comment "The study an activity is part of: a simulation, a detection run, a test campaign. No domain: used by several kinds of activity."@en ;
+    rdfs:range cdom:Study .
+
+cdom:modelAsOf
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "model as of"@en , "modèle à la date du"@fr ;
+    skos:altLabel "read at"@en , "lu au"@fr ;
+    rdfs:comment """Which state of the twin a run used: the instant t at which it read the
+        campus model (components, locations, topology, properties) by the read rule "as of
+        t": the branch it runs on, by the branch read rule (the main branch alone, or the parent
+        at the branch's pin plus its delta).
+        The model moves (a probe is moved, a wall retired, a study adds an assumption), so
+        this is what makes a run reproducible and its result explainable. Distinct from
+        when the run was executed (prov:startedAtTime) and from the period of the data it
+        used (dct:temporal of a detection run). By default the end of that period: the
+        model as it was when the data was measured, which is "now" for a live run; a later
+        or earlier instant is a deliberate "what if" (cdsh:ModelNewerThanDataCheck reports
+        it). Not a property of a study: a study constrains it (a run of a study reads at an
+        instant inside the study's period, dct:temporal). Valid time: what held at t, not
+        when it was recorded (cdom:recordedAsOf). No domain: used by simulations and
+        detection runs."""@en ;
+    rdfs:range xsd:dateTime .
+
+cdom:recordedAsOf
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "recorded as of"@en , "enregistré au"@fr ;
+    rdfs:comment """Which records of the branch a run read (record time): the branch's own
+        graphs as recorded at this instant, its parent at the branch's pin as it stood then.
+        By default the run's start. With cdom:modelAsOf, it fixes what the run read; the copy
+        kept with its results is what makes it repeatable. No domain: used by simulations
+        and detection runs."""@en ;
+    rdfs:range xsd:dateTime .
+
+cdom:runGraph
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "run graph"@en , "graphe de l'exécution"@fr ;
+    rdfs:comment """The named graph where an activity of a study writes what it records about
+        simulated events: a simulation's fault injections, the detections of a detection run
+        on simulated series, a test campaign's injections. Never a graph of a branch: these
+        are not states of the campus and are never merged. Deleting a run deletes its graph.
+        Detections on observations of the real campus are not in a run graph: they are
+        events of the campus, in the main branch's edit graph (cdom-fault.ttl). No domain:
+        used by several kinds of activity."""@en .
+
+cdom:SimulationResult
+    a owl:Class ;
+    rdfs:subClassOf cdom:TwinDataset ;
+    rdfs:label "Simulation result"@en , "Résultat de simulation"@fr ;
+    skos:altLabel "forecast"@en , "prévision"@fr ;
+    rdfs:comment """A dataset generated by a simulation (prov:wasGeneratedBy): forecast or
+        simulated series, maps, indicators. Reached from its run, in no branch's catalogue,
+        never merged. Not a cdom:ObservationDataset: nothing was measured. Its content is a
+        folder of the object storage, reached by its manifest
+        (cdom:hasArtefact "s3://<bucket>/<study>/<simulation>/manifest.json"): the copy of
+        the branch view the simulation read, its scenario, the simulated series, the
+        detections' files and their evaluation."""@en ;
+    owl:disjointWith cdom:ObservationDataset .
+
+
+# ---------------------------------------------------------------------------
+# What a simulation is asked to do (0.7.2)
+# ---------------------------------------------------------------------------
+
+cdom:showsResult
+    a owl:ObjectProperty ;
+    rdfs:label "shows result"@en , "affiche le résultat"@fr ;
+    rdfs:comment """A simulation result a deployment shows next to its branch (an overlay, a
+        dashboard). Usually of a run on the branch the project deploys; a result of another
+        branch is shown as such, never as the deployed branch's state."""@en ;
+    rdfs:domain cdom:Project ;
+    rdfs:range cdom:SimulationResult .
+
+cdom:SimulationScenario
+    a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Simulation scenario"@en , "Scénario de simulation"@fr ;
+    skos:altLabel "run settings"@en , "paramètres de simulation"@fr ;
+    rdfs:comment """What a simulation is asked to do, apart from the branch it reads: the
+        exogenous conditions (what happens to the campus, not what it is). The
+        simulated period (dct:temporal, inside the study's), the solver's time step
+        (cdom:timeStep), where the weather comes from (cdom:weatherSource, and
+        cdom:weatherPeriod when it is taken from other dates), the random seed
+        (cdom:randomSeed) and how far the simulated building may stray from the twin
+        (cdom:realitySpread). Its file (cdom:hasArtefact "sha256:…") holds the rest: the
+        schedules (hours, occupancy, the machines' load) and the faults to inject, which
+        the simulation records as cdom:FaultInjection. A scenario may be used by several
+        simulations (the same settings on another model)."""@en .
+
+cdom:usesScenario
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf prov:used ;
+    rdfs:label "uses scenario"@en , "utilise le scénario"@fr ;
+    rdfs:domain cdom:Simulation ;
+    rdfs:range cdom:SimulationScenario .
+
+cdom:timeStep
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "time step"@en , "pas de temps"@fr ;
+    rdfs:comment """The solver's time step (e.g. PT5M). Not the sampling of the simulated
+        data points: each is sampled at its own interval, a value of the study."""@en ;
+    rdfs:domain cdom:SimulationScenario ;
+    rdfs:range xsd:duration .
+
+cdom:weatherSource
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "weather source"@en , "source météo"@fr ;
+    rdfs:comment """Where the outdoor conditions come from: "synthetic" (generated for the
+        simulated dates from the site's climate), "typical-summer" (a generated typical
+        summer, whatever the dates: to test cooling outside the season), "station" (the
+        campus weather station's series, for past dates), "file" (a series given with the
+        scenario, in its file)."""@en ;
+    rdfs:domain cdom:SimulationScenario ;
+    rdfs:range xsd:string .
+
+cdom:weatherPeriod
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "weather period"@en , "période de la météo"@fr ;
+    rdfs:comment """When the weather was taken from other dates than the simulated ones (a
+        past summer replayed on March): that period (a dct:PeriodOfTime)."""@en ;
+    rdfs:domain cdom:SimulationScenario ;
+    rdfs:range dct:PeriodOfTime .
+
+cdom:randomSeed
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "random seed"@en , "graine aléatoire"@fr ;
+    rdfs:comment "The seed of the random draws (sensor noise, occupancy, the simulated building's deviations): the same scenario on the same model gives the same series."@en ;
+    rdfs:domain cdom:SimulationScenario ;
+    rdfs:range xsd:integer .
+
+cdom:realitySpread
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "reality spread"@en , "écart à la réalité"@fr ;
+    rdfs:comment """How far the simulated building may stray from the twin's values, as a
+        relative spread of its parameters (0.1: about 10 %; 0: the simulated building is
+        the twin itself). With a spread, a detector that knows only the twin faces the gap
+        it would face on a real building. The spread of each kind of parameter and the
+        values drawn are in the result's files."""@en ;
+    rdfs:domain cdom:SimulationScenario ;
+    rdfs:range xsd:decimal .
+
+
+# ---------------------------------------------------------------------------
+# What a simulation is for, what it compares, the usage it assumes (0.7.3)
+# ---------------------------------------------------------------------------
+
+cdom:runPurpose
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "run purpose"@en , "objet de la simulation"@fr ;
+    rdfs:comment """What the simulation is for. "what-if": what a branch's changes do; the same
+        scenario is run on the study's reference branch, and the result is compared with
+        that run's (cdom:comparedWith). Nothing is injected, no detector runs.
+        "detector-test": a test
+        bench for fault detection; faults are injected (cdom:FaultInjection, the ground
+        truth), detectors run on the simulated data points and are scored against them.
+        Detection on the real building is a detection run on observations, not a
+        simulation."""@en ;
+    rdfs:domain cdom:SimulationScenario ;
+    rdfs:range xsd:string .
+
+cdom:comparedWith
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "compared with"@en , "comparé à"@fr ;
+    rdfs:comment """The result a simulation result is compared with: for a what-if, the result
+        of the run of the same scenario on the study's reference branch. The comparison (per
+        room and in total) is in the result's files."""@en ;
+    rdfs:domain cdom:SimulationResult ;
+    rdfs:range cdom:SimulationResult .
+
+cdom:UsageProfile
+    a owl:Class ;
+    rdfs:label "Usage profile"@en , "Profil d'usage"@fr ;
+    rdfs:comment """How a machine or a cooling unit is used in a simulation: its running hours
+        (cdom:startHour, cdom:endHour, local time), its days (cdom:onDay) and, for a
+        machine, its load (cdom:loadFactor, share of its rated power while it runs). A
+        condition of the run, not a property of the machine: the scenario's assumption for
+        a machine a hypothetical branch adds (it has no history to forecast from) or another
+        use of one the campus has. Without one, a machine follows the scenario's schedule at
+        its NormalLoadFactor."""@en .
+
+cdom:assumesUsage
+    a owl:ObjectProperty ;
+    rdfs:label "assumes usage"@en , "suppose l'usage"@fr ;
+    rdfs:domain cdom:SimulationScenario ;
+    rdfs:range cdom:UsageProfile .
+
+cdom:usageOf
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "usage of"@en , "usage de"@fr ;
+    rdfs:comment "The machine or cooling unit the profile is about (of the branch the run reads)."@en ;
+    rdfs:domain cdom:UsageProfile .
+
+cdom:startHour
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "start hour"@en , "heure de début"@fr ;
+    rdfs:comment "Hour of the day (local time, 0 to 24, decimal) it starts running."@en ;
+    rdfs:domain cdom:UsageProfile ;
+    rdfs:range xsd:decimal .
+
+cdom:endHour
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "end hour"@en , "heure de fin"@fr ;
+    rdfs:comment "Hour of the day (local time, 0 to 24, decimal) it stops, after the start hour."@en ;
+    rdfs:domain cdom:UsageProfile ;
+    rdfs:range xsd:decimal .
+
+cdom:onDay
+    a owl:DatatypeProperty ;
+    rdfs:label "on day"@en , "jour"@fr ;
+    rdfs:comment "A day of the week it runs (0 = Monday … 6 = Sunday); one value per day. None: the scenario's working days."@en ;
+    rdfs:domain cdom:UsageProfile ;
+    rdfs:range xsd:integer .
+
+cdom:loadFactor
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "load factor"@en , "taux de charge"@fr ;
+    rdfs:comment "Share of the machine's rated power it draws while running (0 to 1.5)."@en ;
+    rdfs:domain cdom:UsageProfile ;
+    rdfs:range xsd:decimal .
+
+
+# ---------------------------------------------------------------------------
+# A copy of a result's series for Grafana (0.7.2)
+# ---------------------------------------------------------------------------
+
+cdom:SeriesExport
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Series export"@en , "Export de séries"@fr ;
+    rdfs:comment """The copy of a simulation result's series into the time-series database,
+        to look at them in Grafana next to the measurements: it prov:used the result and
+        generated an cdom:ExportedSeries. Its person is its prov:wasAssociatedWith."""@en .
+
+cdom:ExportedSeries
+    a owl:Class ;
+    rdfs:subClassOf cdom:TwinDataset ;
+    rdfs:label "Exported series"@en , "Séries exportées"@fr ;
+    rdfs:comment """A copy of a simulation result's series in the time-series database
+        (prov:wasDerivedFrom the result, prov:wasGeneratedBy its export): in a bucket of
+        their own, never the measurements', tagged with the simulation
+        (cdom:hasArtefact "influxdb://<bucket>/<measurement>#run=<id>"), until
+        cdom:expiresAt, when the bucket's retention removes them (the dataset is then
+        "retired"). Its dashboard is its dcat:landingPage. Like the result, in no branch's
+        catalogue. Not an observation: nothing was measured."""@en ;
+    owl:disjointWith cdom:ObservationDataset .
+
+cdom:expiresAt
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "expires at"@en , "expire le"@fr ;
+    rdfs:comment "When a copy is removed by its store (the retention of the bucket it is in)."@en ;
+    rdfs:domain cdom:ExportedSeries ;
+    rdfs:range xsd:dateTime .

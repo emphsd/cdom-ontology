@@ -1,0 +1,140 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.6.0 - consistency checks of the metadata module. SHACL-SPARQL: these rules
+# compare several resources and cannot be written in SHACL Core, so they are not loaded
+# into the triplestore's write-time engine. They are run by the consistency report (any
+# SHACL-SPARQL processor, e.g. pySHACL) on the current graph, and reported as warnings.
+
+cdsh:prefixes
+    sh:declare [ sh:prefix "cdom" ; sh:namespace "https://digital_twin.org/campusDomain#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "bot"  ; sh:namespace "https://w3id.org/bot#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "dct"  ; sh:namespace "http://purl.org/dc/terms/"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "dcat" ; sh:namespace "http://www.w3.org/ns/dcat#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "opm"  ; sh:namespace "https://w3id.org/opm#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .
+
+# One approved terrain model, and one approved set of reference footprints, per zone.
+cdsh:OneApprovedPerCoverageCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:ElevationModel , cdom:ReferenceFootprints ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:prefixes ;
+        sh:message "Another dataset of the same kind is also approved for zone {?zone}."@en ;
+        sh:select """
+            SELECT $this ?zone WHERE {
+              $this cdom:datasetStatus "approved" ; a ?kind ; dct:spatial ?zone .
+              FILTER (?kind IN (cdom:ElevationModel, cdom:ReferenceFootprints))
+              ?other cdom:datasetStatus "approved" ; a ?kind ; dct:spatial ?zone .
+              FILTER (?other != $this)
+            }""" ;
+    ] .
+
+# One approved georeference per source frame: two would contradict each other
+# (the duplicate or contradictory georeferencing LoGeoRef warns about).
+cdsh:OneApprovedGeoreferenceCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Georeference ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:prefixes ;
+        sh:message "Another georeference of frame {?frame} is also approved."@en ;
+        sh:select """
+            SELECT $this ?frame WHERE {
+              $this cdom:datasetStatus "approved" ; cdom:sourceFrame ?frame .
+              ?other a cdom:Georeference ; cdom:datasetStatus "approved" ; cdom:sourceFrame ?frame .
+              FILTER (?other != $this)
+            }""" ;
+    ] .
+
+# A revision replaces its predecessor: once a revision is approved, the earlier version
+# must no longer be approved.
+cdsh:RevisionSupersedesCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:TwinDataset ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:prefixes ;
+        sh:message "This dataset is approved, but so is the version it revises ({?previous})."@en ;
+        sh:select """
+            PREFIX prov: <http://www.w3.org/ns/prov#>
+            SELECT $this ?previous WHERE {
+              $this cdom:datasetStatus "approved" ; prov:wasRevisionOf ?previous .
+              ?previous cdom:datasetStatus "approved" .
+            }""" ;
+    ] .
+
+# Every zone and every element lies in the scope of at least one project.
+cdsh:OrphanCheck
+    a sh:NodeShape ;
+    sh:targetClass bot:Zone , bot:Element ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:prefixes ;
+        sh:message "This component lies in no project's scope."@en ;
+        sh:select """
+            SELECT $this WHERE {
+              FILTER NOT EXISTS {
+                ?project a cdom:Project ; cdom:hasScope ?scope .
+                ?scope (bot:hasBuilding|bot:hasStorey|bot:hasSpace|bot:containsZone
+                       |^cdom:isContainedIn/^opm:hasPropertyState/^cdom:HasLocationProperty
+                       |^cdom:isHostedByElement/^opm:hasPropertyState/^cdom:HasLocationProperty
+                       |^cdom:isPartOfElement/^opm:hasPropertyState/^cdom:HasLocationProperty)* $this .
+              }
+            }""" ;
+    ] .
+
+
+# 0.6.0 - A project shows a tileset and a terrain of its branch's lineage: of the deployed
+# branch's catalogue or of a branch it derives from (a branch that changed no geometry is
+# shown with its parent's tileset).
+cdsh:ShownDatasetOfLineageCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Project ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:prefixes ;
+        sh:message "The project shows {?shown}, which is in the catalogue of neither its branch nor a branch it derives from."@en ;
+        sh:select """
+            SELECT $this ?shown WHERE {
+              $this cdom:deploys ?branch ; (cdom:showsTileset|cdom:showsTerrain) ?shown .
+              FILTER NOT EXISTS { ?branch cdom:branchOf* ?b . ?b dcat:dataset ?shown . }
+            }""" ;
+    ] .
+
+# 0.6.0 - Live series are observations of the real campus: a project deploying a
+# hypothetical branch serves them only if they are in the main branch's catalogue.
+cdsh:SeriesOnRealComponentsCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Project ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:prefixes ;
+        sh:message "The project serves {?series}, which is not an observation dataset of the main branch: live series come from the real campus only."@en ;
+        sh:select """
+            SELECT $this ?series WHERE {
+              $this cdom:servesSeries ?series .
+              FILTER NOT EXISTS { ?main a cdom:MainBranch ; dcat:dataset ?series . }
+            }""" ;
+    ] .
+
+# 0.6.0 - A published project deploys a branch that is still in use.
+cdsh:PublishedOnLiveBranchCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:Project ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:prefixes ;
+        sh:message "The project is published, live, on a branch that is {?status}: deploy it as of a date, or retire it."@en ;
+        sh:select """
+            SELECT $this ?status WHERE {
+              $this cdom:deploymentStatus "published" ; cdom:deploys ?branch .
+              FILTER NOT EXISTS { $this cdom:deployedAsOf ?t }
+              ?branch cdom:branchStatus ?status .
+              FILTER (?status IN ("merged", "abandoned"))
+            }""" ;
+    ] .

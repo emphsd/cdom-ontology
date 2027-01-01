@@ -1,0 +1,152 @@
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+
+# =============================================================================
+# cdom 0.4.1 - reality captures. For now one kind: 360° panoramas (cdom:Panorama360).
+# Laser scans and Gaussian splats are not captures here but geometries of the zones and
+# elements they cover (cdom:geometryRole "as_built" / "appearance", see cdom.ttl).
+# Load into the schema graph next to cdom.ttl and cdom-properties.ttl.
+#
+# Knowledge and data:
+# - The graph keeps what a capture means: what kind it is, where it was taken
+#   (cdom:capturedIn), what it shows (cdom:depicts), when, by whom, with which camera,
+#   and who may see it. These do not change when the file is re-encoded.
+# - The file and its pose are data: the file in object storage (content-addressed),
+#   its technical metadata (projection, resolution, format), the camera position and
+#   heading in gis.capture / gis.capture_file (gis migration 009). The graph reaches them through one
+#   reference, cdom:hasArtefact "urn:campus-gis:capture:<uuid>".
+# - The reference names the capture's record, not a version of it: correcting a
+#   heading is not a change of the campus, so the approved version is the one in use
+#   and the older ones are kept in the database as its history.
+#
+# A capture is a record of the campus, not a part of it: a prov:Entity, not a
+# cdom:DigitalTwinComponent, so it has no category-link properties (whose domain is
+# the component). It is evidence: a fact read from it enters through a change set and
+# points back to it (prov:wasDerivedFrom, cdom:CaptureExtraction).
+# Access: cdom:defaultAccessLevel "Restricted for users" (a picture may show people,
+# screens or equipment); a capture is also hidden when the zone it was taken in is.
+# =============================================================================
+
+
+# ---------------------------------------------------------------------------
+# Classes
+# ---------------------------------------------------------------------------
+
+cdom:RealityCapture
+    a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Reality capture"@en , "Capture de la réalité"@fr ;
+    skos:altLabel "capture"@en , "survey record"@en , "relevé"@fr , "capture"@fr ;
+    rdfs:comment """A dated record of the campus as it was, made by a camera: for now a
+        360° panorama (laser scans and Gaussian splats are geometries of the zones and
+        elements they cover, cdom:geometryRole "as_built" and "appearance"). It is evidence,
+        not a source of facts: what it shows is given by cdom:depicts, and a fact read
+        from it is added through a change set and derived from it
+        (prov:wasDerivedFrom). Capture time: prov:generatedAtTime; author:
+        prov:wasAttributedTo; device: cdom:captureDevice; file and pose:
+        cdom:hasArtefact."""@en ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:Panorama360
+    a owl:Class ;
+    rdfs:subClassOf cdom:RealityCapture ;
+    rdfs:label "360° panorama"@en , "Panorama à 360°"@fr ;
+    skos:altLabel "360 photo"@en , "360° photo"@en , "photo sphere"@en , "spherical photo"@en ,
+        "panorama"@en , "photo 360"@fr , "photo à 360°"@fr , "photo sphérique"@fr ,
+        "vue à 360°"@fr ;
+    rdfs:comment """A photograph of the whole sphere around one point, taken in one
+        zone (cdom:capturedIn). Where the camera stood and how the picture is turned
+        are kept with its file (cdom:hasArtefact). Valid time (0.6.0): cdom:validFrom is
+        when it was taken (the picture's EXIF date, or as an editor set it), and
+        prov:generatedAtTime when the twin recorded it. A newer panorama of the same spot
+        (same zone, cameras within 1.5 m) replaces it in the view from its own date; a
+        removal ends it (prov:invalidatedAtTime); a mistake (wrong room, wrong picture) is
+        invalidated by a cdom:Correction and leaves every timeline."""@en .
+
+cdom:CaptureExtraction
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Capture extraction"@en , "Extraction depuis une capture"@fr ;
+    rdfs:comment """A run that reads one or more captures (prov:used) and proposes
+        facts about the twin: objects seen in a panorama, a sign read on a door. Who or what ran it: prov:wasAssociatedWith
+        and cdom:extractionMethod. Its proposals enter through a change set; the
+        components and states they create are prov:wasGeneratedBy it,
+        prov:wasDerivedFrom the captures, and may carry a cdom:confidence."""@en .
+
+
+# ---------------------------------------------------------------------------
+# What a capture shows and where it was taken (fixed by the capture)
+# ---------------------------------------------------------------------------
+
+cdom:depicts
+    a owl:ObjectProperty ;
+    rdfs:label "depicts"@en , "montre"@fr ;
+    skos:altLabel "shows"@en , "covers"@en , "represents"@en , "représente"@fr , "couvre"@fr ;
+    rdfs:comment """A zone or element the capture shows or covers. A panorama taken
+        in a corridor may depict the rooms whose doors are open. Fixed by the capture: a wrong link is corrected
+        through a change set, not versioned."""@en ;
+    rdfs:domain cdom:RealityCapture ;
+    rdfs:range cdom:DigitalTwinComponent .
+
+cdom:capturedIn
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:depicts ;
+    rdfs:label "captured in"@en , "pris dans"@fr ;
+    skos:altLabel "taken in"@en , "taken from"@en , "pris depuis"@fr ;
+    rdfs:comment """The zone where the camera stood: a room, a storey, the
+        site or an outdoor zone. Exactly one for a panorama. It also decides who may
+        see the capture: a capture taken in a zone the reader may not see is hidden."""@en ;
+    rdfs:domain cdom:RealityCapture ;
+    rdfs:range bot:Zone .
+
+cdom:captureDevice
+    a owl:DatatypeProperty ;
+    rdfs:label "capture device"@en , "appareil de capture"@fr ;
+    rdfs:comment """The camera used, in words (make and model): part of how
+        the capture was made, so it stays true if the file is re-encoded."""@en ;
+    rdfs:domain cdom:RealityCapture ;
+    rdfs:range xsd:string .
+
+
+# ---------------------------------------------------------------------------
+# The bridge to the data
+# ---------------------------------------------------------------------------
+
+cdom:hasArtefact
+    a owl:DatatypeProperty ;
+    rdfs:label "artefact"@en , "artefact"@fr ;
+    rdfs:comment """The record that holds the content of an entity described in the graph.
+        For a capture: "urn:campus-gis:capture:<uuid>" (gis.capture, gis.capture_file); the
+        file's technical metadata (projection, resolution, format) and the camera position
+        and heading are there, not in the graph. One per capture. Since 0.5.0 the domain
+        is prov:Entity: the datasets of cdom-meta.ttl point to their record with the same
+        property (see the forms listed there)."""@en ;
+    rdfs:domain prov:Entity ;
+    rdfs:range xsd:string .
+
+
+# ---------------------------------------------------------------------------
+# Facts read from captures
+# ---------------------------------------------------------------------------
+
+cdom:extractionMethod
+    a owl:DatatypeProperty ;
+    rdfs:label "extraction method"@en , "méthode d'extraction"@fr ;
+    rdfs:comment """How a capture extraction was done: "manual" (a person read it),
+        or the name and version of the model or tool used."""@en ;
+    rdfs:domain cdom:CaptureExtraction ;
+    rdfs:range xsd:string .
+
+cdom:confidence
+    a owl:DatatypeProperty ;
+    rdfs:label "confidence"@en , "confiance"@fr ;
+    rdfs:comment """How sure an extraction is of a fact it proposed, from 0 to 1. Set on
+        the component or state it created. Absent for facts entered by a person."""@en ;
+    rdfs:domain prov:Entity ;
+    rdfs:range xsd:decimal .

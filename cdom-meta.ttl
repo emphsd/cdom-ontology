@@ -1,0 +1,445 @@
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dcat:   <http://www.w3.org/ns/dcat#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix foaf:   <http://xmlns.com/foaf/0.1/> .
+@prefix opm:    <https://w3id.org/opm#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix unit:   <http://qudt.org/vocab/unit/> .
+@prefix quantitykind: <http://qudt.org/vocab/quantitykind/> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+
+# =============================================================================
+# cdom 0.6.0 - metadata: the deployments (projects) and the datasets of the twin.
+# Load into the schema graph next to cdom.ttl, cdom-properties.ttl and cdom-capture.ttl.
+#
+# Why this module. The graph is the knowledge layer of the twin; the reference layer
+# (spatial database, reference files) and the data layer (object storage, time series,
+# operations log) hold content the graph only points to. This module lets the graph
+# describe that content: which datasets exist, what they cover, in which coordinate
+# reference system, how precise they are, where they come from and which version is in
+# force. The content itself (matrices, raster cells, footprint geometries, files) stays
+# where it is, reached through one reference, cdom:hasArtefact.
+#
+# Standards reused:
+# - W3C DCAT 3 for datasets and catalogues; the coordinate reference system is a link to
+#   an official CRS IRI (dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/...>),
+#   as in GeoDCAT-AP, never a set of numbers.
+# - W3C PROV-O for lineage (prov:wasDerivedFrom, prov:wasGeneratedBy) and versions
+#   (prov:wasRevisionOf).
+# - Levels of georeferencing (LoGeoRef 10-50, Clemen and Görne 2019) to state how
+#   completely a model is georeferenced (cdom:geoRefLevel).
+#
+# Three layers (0.6.0, with cdom-branch.ttl and cdom-study.ttl):
+# - the data: a branch (cdom:Branch, cdom-branch.ttl) is a state of the campus - the main
+#   branch, the campus as it is, or a hypothetical one derived from it - and the catalogue
+#   of its datasets;
+# - the deployment: a project (cdom:Project, this module) is how a branch is served - which
+#   branch, live or as of a date, which zones, which tileset and terrain, which live series.
+#   One branch can be deployed by several projects (the operators' view, a public view, an
+#   archive); a project deploys one branch;
+# - the inquiry: a study (cdom:Study, cdom-study.ttl) asks a question of one or more
+#   branches and runs models on them. It is neither data nor a deployment.
+# The split is DCAT's between a dataset and the service that serves it (dcat:DataService,
+# dcat:servesDataset), and ISO 19650's between the asset information model (the main
+# branch) and a project information model (a branch made for planned works), handed over
+# into it (a merge).
+#
+# Rules of the module:
+# - Projects are scopes, not owners. A project points to the zones it shows
+#   (cdom:hasScope: a site, a building, a storey...). A component belongs to a project
+#   when it lies in one of these zones; this membership is derived at query time
+#   (cdom:belongsToProject, never stored). Scopes may overlap: projects share
+#   components, they never fork them. A design variant of a component is a branch,
+#   not a project.
+# - Datasets point to what they cover (dct:spatial), never the other way round: no
+#   property is added to components. A component reaches its datasets through three
+#   existing paths: coverage (zone hierarchy), geometry (its geometry state points to a
+#   record a dataset describes) and measurement (its points' series belong to a dataset).
+# - A dataset version is never edited: a correction is a new dataset that
+#   prov:wasRevisionOf the previous one; cdom:datasetStatus says which one is in force.
+# =============================================================================
+
+<https://digital_twin.org/campusDomain/meta>
+    a owl:Ontology ;
+    dct:title "Campus Domain Ontology (cdom) - metadata module"@en ;
+    dct:creator "Y.L" ;
+    owl:versionInfo "0.6.0" ;
+    rdfs:comment "0.6.0: a project is a deployment, the way a branch of the campus is served (cdom:deploys, cdom:deployedAsOf, cdom:showsTileset, cdom:showsTerrain, cdom:servesSeries); the data and the datasets' catalogue are the branch's (cdom-branch.ttl); cdom:hasScope is used by deployments and studies."@en ;
+    owl:imports
+        <https://digital_twin.org/campusDomain#> ,
+        <http://www.w3.org/ns/dcat#> ,
+        <http://www.w3.org/ns/prov#> .
+
+cdom:derivationPattern
+    a owl:AnnotationProperty ;
+    rdfs:label "derivation pattern"@en , "motif de déduction"@fr ;
+    rdfs:comment """For a property that is derived and never stored: the SPARQL graph
+        pattern that computes it, with ?s for the subject and ?o for the object. Read by
+        the services and the KGQA layer."""@en .
+
+
+# ---------------------------------------------------------------------------
+# The project: a deployment of a branch
+# ---------------------------------------------------------------------------
+
+cdom:Project
+    a owl:Class ;
+    rdfs:subClassOf dcat:DataService , prov:Entity ;
+    rdfs:label "Project"@en , "Projet"@fr ;
+    skos:altLabel "deployment"@en , "déploiement"@fr , "digital twin project"@en , "projet de jumeau"@fr ;
+    rdfs:comment """A deployment of the twin: how a state of the campus is served and shown. It
+        deploys one branch (cdom:deploys: the main branch for the campus in operation, or a
+        hypothetical one), live or as its records stood at a date (cdom:deployedAsOf); it
+        shows some zones (cdom:hasScope), with a tileset (cdom:showsTileset) and a terrain
+        (cdom:showsTerrain), and serves live series (cdom:servesSeries). Its key
+        (dct:identifier) is the one the applications open it with. It holds no data: the
+        components, their values and the datasets' catalogue are the branch's, so several
+        projects can deploy the same branch (the operators' view, a public view, an archive
+        pinned to a date), and a project's settings change over time without touching the
+        data. A project does not own components: several projects may show the same zone."""@en ;
+    skos:scopeNote """0.6.0: before, a project was also the data (its graphs) and a study a kind
+        of project. The data moved to the branch (cdom-branch.ttl), the inquiry to the study
+        (cdom-study.ttl)."""@en ;
+    cdom:defaultAccessLevel "Public" .
+
+cdom:deploys
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf dcat:servesDataset ;
+    rdfs:label "deploys"@en , "déploie"@fr ;
+    rdfs:comment """The branch the project serves: the state of the campus its applications
+        read and show. Exactly one per project; a branch may be deployed by several projects,
+        or by none (a variant kept for later)."""@en ;
+    rdfs:domain cdom:Project ;
+    rdfs:range cdom:Branch .
+
+cdom:deployedAsOf
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "deployed as of"@en , "déployé à la date du"@fr ;
+    rdfs:comment """When given, the project serves its branch as its records stood at that
+        instant (record time, as a branch's pin): an archive, a view frozen for a review.
+        Without it the project is live: it serves the branch as it is now and follows its
+        changes."""@en ;
+    rdfs:domain cdom:Project ;
+    rdfs:range xsd:dateTime .
+
+cdom:showsTileset
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "shows tileset"@en , "affiche le jeu de tuiles"@fr ;
+    rdfs:comment """The 3D Tiles tileset the project shows (with its georeference): one derived
+        from a state of the deployed branch, or of the branch it derives from when the
+        deployed branch changed no geometry. Choosing it is a decision of the deployment
+        (approving a tileset); producing it is the data's. Display only: no rule,
+        simulation or detection reads it."""@en ;
+    rdfs:domain cdom:Project ;
+    rdfs:range cdom:Tileset .
+
+cdom:showsTerrain
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "shows terrain"@en , "affiche le relief"@fr ;
+    rdfs:comment "The terrain model the project shows its outdoor objects on (an approved cdom:ElevationModel of the deployed branch's catalogue)."@en ;
+    rdfs:domain cdom:Project ;
+    rdfs:range cdom:ElevationModel .
+
+cdom:servesSeries
+    a owl:ObjectProperty ;
+    rdfs:label "serves series"@en , "diffuse les séries"@fr ;
+    rdfs:comment """A set of live series the project serves (its dashboards, its alarms). Series
+        are observations of the real campus: a project deploying a hypothetical branch may
+        show them only on the components the branch shares with the main branch, never on
+        one the branch adds (cdsh:SeriesOnRealComponentsCheck)."""@en ;
+    rdfs:domain cdom:Project ;
+    rdfs:range cdom:ObservationDataset .
+
+cdom:deploymentStatus
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "deployment status"@en , "état du déploiement"@fr ;
+    rdfs:comment """"draft" (being set up), "published" (open to its users) or "retired"
+        (closed, kept for the record)."""@en ;
+    rdfs:domain cdom:Project ;
+    rdfs:range xsd:string .
+
+cdom:hasScope
+    a owl:ObjectProperty ;
+    rdfs:label "has scope"@en , "a pour périmètre"@fr ;
+    rdfs:comment """A zone something is about: a site, a building, a storey or a space. For a
+        project, the zones it shows: everything contained in them, directly or through the
+        zone hierarchy and the elements' current locations, belongs to the project. For a
+        study, the zones it models: the system boundary of its simulations (cdom-study.ttl).
+        No domain: used by projects and studies."""@en ;
+    rdfs:range bot:Zone .
+
+cdom:hasSite
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf cdom:hasScope ;
+    rdfs:label "has site"@en , "a pour site"@fr ;
+    rdfs:comment "A site the project shows: the most common scope."@en ;
+    rdfs:domain cdom:Project ;
+    rdfs:range bot:Site .
+
+cdom:belongsToProject
+    a owl:ObjectProperty ;
+    rdfs:label "belongs to project"@en , "appartient au projet"@fr ;
+    rdfs:comment """Derived, never stored. A zone, element, measurement point or capture
+        belongs to every project whose scope contains it: zones through the BOT
+        hierarchy, elements through their current location (cdom:isContainedIn,
+        cdom:isHostedByElement, cdom:isPartOfElement), points through the element they
+        belong to, captures through the zone they were taken in. Several projects are
+        possible when scopes overlap."""@en ;
+    rdfs:range cdom:Project ;
+    cdom:derivationPattern """?o cdom:hasScope ?scope .
+        ?scope (bot:hasBuilding|bot:hasStorey|bot:hasSpace|bot:containsZone
+               |^cdom:isContainedIn/^opm:hasPropertyState/^cdom:HasLocationProperty
+               |^cdom:isHostedByElement/^opm:hasPropertyState/^cdom:HasLocationProperty
+               |^cdom:isPartOfElement/^opm:hasPropertyState/^cdom:HasLocationProperty)* ?anchor .
+        ?s (cdom:capturedIn|^cdom:HasMeasurementProperty)? ?anchor .
+        # location states are filtered to opm:CurrentPropertyState by the services""" .
+
+
+# ---------------------------------------------------------------------------
+# Datasets
+# ---------------------------------------------------------------------------
+
+cdom:TwinDataset
+    a owl:Class ;
+    rdfs:subClassOf dcat:Dataset , prov:Entity ;
+    rdfs:label "Twin dataset"@en , "Jeu de données du jumeau"@fr ;
+    rdfs:comment """A dataset used or produced by the twin, described in the graph and
+        held elsewhere, in the catalogue of the branch it belongs to (dcat:dataset of a
+        cdom:Branch). Abstract: use one of its subclasses. Its coverage is a zone
+        (dct:spatial), its coordinate reference system an official CRS IRI
+        (dct:conformsTo), its content a record of the reference or data layer
+        (cdom:hasArtefact)."""@en ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:ReferenceDataset
+    a owl:Class ;
+    rdfs:subClassOf cdom:TwinDataset ;
+    rdfs:label "Reference dataset"@en , "Jeu de données de référence"@fr ;
+    rdfs:comment """A dataset of the reference layer: stable, versioned data the other
+        data is aligned to (a georeference, a terrain model, reference footprints)."""@en .
+
+cdom:Georeference
+    a owl:Class ;
+    rdfs:subClassOf cdom:ReferenceDataset ;
+    rdfs:label "Georeference"@en , "Géoréférence"@fr ;
+    skos:altLabel "map conversion"@en , "géoréférencement"@fr , "calage"@fr ;
+    rdfs:comment """The transformation from a local frame (the frame of a model or a
+        tileset, cdom:sourceFrame) to a coordinate reference system (cdom:targetCRS).
+        The graph says what it relates, how it was obtained and how precise it is; the
+        parameters (conversion matrix, datum shift, tileset root transform) are in its
+        artefact. A correction is a new georeference that prov:wasRevisionOf the
+        previous one."""@en .
+
+cdom:ElevationModel
+    a owl:Class ;
+    rdfs:subClassOf cdom:ReferenceDataset ;
+    rdfs:label "Elevation model"@en , "Modèle numérique de terrain"@fr ;
+    skos:altLabel "DTM"@en , "digital terrain model"@en , "MNT"@fr , "relief"@fr ;
+    rdfs:comment """The altimetric reference of the zones it covers: a raster grid of
+        ground elevations, on which outdoor objects are placed. The grid is a file of
+        the object storage; its record is its artefact. The zone it covers carries a
+        geometry state of role "terrain" pointing to the same record."""@en .
+
+cdom:ReferenceFootprints
+    a owl:Class ;
+    rdfs:subClassOf cdom:ReferenceDataset ;
+    rdfs:label "Reference footprints"@en , "Emprises de référence"@fr ;
+    rdfs:comment """Building footprints from an authoritative source, used to build an
+        approximate model and to check and correct georeferences."""@en .
+
+cdom:SourceDataset
+    a owl:Class ;
+    rdfs:subClassOf cdom:TwinDataset ;
+    rdfs:label "Source dataset"@en , "Jeu de données source"@fr ;
+    rdfs:comment """A raw source of the data layer, kept as received: an IFC model, a DWG
+        plan, a vector file. Its format is a dct:format (a media type or a name such as
+        "IFC4")."""@en .
+
+cdom:Tileset
+    a owl:Class ;
+    rdfs:subClassOf cdom:TwinDataset ;
+    rdfs:label "Tileset"@en , "Jeu de tuiles"@fr ;
+    skos:altLabel "3D tiles"@en , "tuiles 3D"@fr ;
+    rdfs:comment """A 3D Tiles tileset produced by the conversion of a model
+        (prov:wasDerivedFrom the source dataset). Each revision is a new tileset
+        (prov:wasRevisionOf the previous one); its dct:identifier is the identifier of the
+        revision (the tileset revision, or the model id), and its local frame is the source
+        frame of a georeference."""@en .
+
+cdom:ObservationDataset
+    a owl:Class ;
+    rdfs:subClassOf cdom:TwinDataset ;
+    rdfs:label "Observation dataset"@en , "Jeu d'observations"@fr ;
+    rdfs:comment """A set of measured time series (a bucket and measurement of the time
+        series database): observations of the real campus, so in the main branch's
+        catalogue only. Simulated series are not observations."""@en .
+
+
+# ---------------------------------------------------------------------------
+# Dataset properties (beyond the DCAT, DCTERMS and PROV terms reused as such:
+# dct:title, dct:description, dct:identifier, dct:spatial, dct:conformsTo, dct:format, dct:issued,
+# dct:modified, dcat:spatialResolutionInMeters, dcat:dataset, prov:wasDerivedFrom,
+# prov:wasGeneratedBy, prov:wasRevisionOf)
+# ---------------------------------------------------------------------------
+
+cdom:datasetStatus
+    a owl:DatatypeProperty ;
+    rdfs:label "dataset status"@en , "statut du jeu de données"@fr ;
+    rdfs:comment """Where the dataset version stands, with the same words as the versions
+        of the spatial database: "proposed", "approved" (in force), "superseded",
+        "rejected" or "retired". At most one version of a kind is approved for the same
+        coverage (and, for a georeference, the same source frame)."""@en ;
+    rdfs:domain cdom:TwinDataset ;
+    rdfs:range xsd:string .
+
+cdom:sourceFrame
+    a owl:ObjectProperty ;
+    rdfs:label "source frame"@en , "repère source"@fr ;
+    rdfs:comment """The dataset whose local frame the georeference starts from: a tileset
+        or a source model."""@en ;
+    rdfs:domain cdom:Georeference ;
+    rdfs:range cdom:TwinDataset .
+
+cdom:targetCRS
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf dct:conformsTo ;
+    rdfs:label "target CRS"@en , "système de référence cible"@fr ;
+    rdfs:comment """The coordinate reference system the georeference leads to, as an
+        official IRI, e.g. <http://www.opengis.net/def/crs/EPSG/0/26191> for the base
+        frame of the campus."""@en ;
+    rdfs:domain cdom:Georeference .
+
+cdom:verticalDatum
+    a owl:ObjectProperty ;
+    rdfs:label "vertical datum"@en , "référence altimétrique"@fr ;
+    rdfs:comment """The vertical reference of heights, as an official IRI (a vertical CRS)
+        or a local datum described in its own right."""@en .
+
+cdom:georefMethod
+    a owl:DatatypeProperty ;
+    rdfs:label "georeferencing method"@en , "méthode de géoréférencement"@fr ;
+    rdfs:comment """How the georeference was obtained: "IfcMapConversion" (read from the
+        model), "alignment" (computed by aligning the model on reference footprints) or
+        "manual"."""@en ;
+    rdfs:domain cdom:Georeference ;
+    rdfs:range xsd:string .
+
+cdom:geoRefLevel
+    a owl:DatatypeProperty ;
+    rdfs:label "level of georeferencing"@en , "niveau de géoréférencement"@fr ;
+    skos:altLabel "LoGeoRef"@en ;
+    rdfs:comment """The level of georeferencing reached (Clemen and Görne 2019): 10 postal
+        address, 20 site reference point, 30 placement of the site, 40 world coordinate
+        system and true north, 50 map conversion to a projected CRS."""@en ;
+    rdfs:domain cdom:Georeference ;
+    rdfs:range xsd:integer .
+
+cdom:horizontalAccuracy
+    a owl:DatatypeProperty ;
+    rdfs:label "horizontal accuracy"@en , "précision planimétrique"@fr ;
+    rdfs:comment """Horizontal accuracy in metres: for an alignment, the residual error on
+        the reference footprints; for a terrain model, its stated planimetric
+        accuracy."""@en ;
+    rdfs:domain cdom:ReferenceDataset ;
+    rdfs:range xsd:decimal ;
+    cdom:defaultUnit unit:M .
+
+cdom:verticalAccuracy
+    a owl:DatatypeProperty ;
+    rdfs:label "vertical accuracy"@en , "précision altimétrique"@fr ;
+    rdfs:comment "Vertical accuracy in metres."@en ;
+    rdfs:domain cdom:ReferenceDataset ;
+    rdfs:range xsd:decimal ;
+    cdom:defaultUnit unit:M .
+
+
+# ---------------------------------------------------------------------------
+# The bridge to the content (generalised from cdom-capture)
+# ---------------------------------------------------------------------------
+# cdom:hasArtefact is declared in cdom-capture.ttl with domain prov:Entity since 0.5.0:
+# a capture and a dataset both point to their record with it. Forms used for datasets:
+#   urn:campus-gis:georef:<uuid>@<version>      georeference (spatial database)
+#   urn:campus-gis:terrain:<uuid>@<version>     terrain model record (file in object storage)
+#   urn:campus-gis:footprints:<uuid>@<version>  reference footprints
+#   sha256:<hex>                                a file of the data layer (source, tileset root)
+#   influxdb://<bucket>/<measurement>           a set of series
+
+
+# ---------------------------------------------------------------------------
+# Reference elevation of a site (LoGeoRef 20)
+# ---------------------------------------------------------------------------
+
+cdom:ReferenceElevation
+    a owl:Class ;
+    rdfs:subClassOf opm:Property ;
+    rdfs:label "Reference elevation"@en , "Altitude de référence"@fr ;
+    skos:altLabel "elevation of the site"@en , "altitude du site"@fr , "cote de référence"@fr ;
+    rdfs:comment """The elevation of the site's reference point above its vertical datum
+        (IfcSite.RefElevation). A versioned property like any other value of a
+        component."""@en ;
+    cdom:categoryLink cdom:HasDimensionProperty ;
+    cdom:valueDatatype xsd:decimal ;
+    cdom:defaultAccessLevel "Public" ;
+    cdom:defaultUnit unit:M ;
+    cdom:quantityKind quantitykind:Height ;
+    cdom:appliesToIfcClass "IfcSite" .
+
+
+# ---------------------------------------------------------------------------
+# Keyframes (cdom 0.6.0): moments of the campus history an admin keeps
+# ---------------------------------------------------------------------------
+
+cdom:Keyframe
+    a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Keyframe"@en , "Point de repère"@fr ;
+    skos:altLabel "snapshot"@en , "instantané"@fr , "jalon"@fr ;
+    rdfs:comment """A moment of the campus history kept to be shown again: the campus as it was
+        (or is planned to be) at cdom:keyframeAt, in valid time. A manifest, not a copy: it
+        names the dataset versions in force then (cdom:keyframeUses: the tileset revision, the
+        terrain model, the reference footprints); components and values are read in the graph
+        at its moment, where they are versioned already. The files of a tileset revision a kept
+        keyframe uses are never deleted. The twin suggests keyframes (a merge, a new tileset:
+        cdom:suggestedBy) and an admin keeps or dismisses them (cdom:keyframeStatus), or picks a
+        date. Not a project pinned to a date (cdom:deployedAsOf): that one is in record time,
+        the records as they stood; a keyframe is the campus as it stood."""@en ;
+    cdom:defaultAccessLevel "Restricted for users" .
+
+cdom:keyframeAt
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "keyframe at"@en , "moment montré"@fr ;
+    rdfs:comment "The moment the keyframe shows (valid time): the campus as it was, or is planned to be, then."@en ;
+    rdfs:domain cdom:Keyframe ;
+    rdfs:range xsd:dateTime .
+
+cdom:keyframeUses
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:used ;
+    rdfs:label "keyframe uses"@en , "s'appuie sur"@fr ;
+    rdfs:comment """A dataset version in force at the keyframe's moment, read when it is kept:
+        its tileset (one), terrain model and reference footprints (one per zone covered)."""@en ;
+    rdfs:domain cdom:Keyframe ;
+    rdfs:range cdom:TwinDataset .
+
+cdom:suggestedBy
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "suggested by"@en , "suggéré par"@fr ;
+    rdfs:comment """What made the moment worth keeping: "merge" (a branch merged into the main
+        branch), "import" (a first tileset), "reimport" (a new revision of the model), "manual"
+        (a date an admin picked). The event itself: prov:wasDerivedFrom (the branch, the
+        tileset)."""@en ;
+    rdfs:domain cdom:Keyframe ;
+    rdfs:range xsd:string .
+
+cdom:keyframeStatus
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "keyframe status"@en , "statut du point de repère"@fr ;
+    rdfs:comment """"suggested" (by the twin, waiting for an admin), "kept" (shown on the time
+        slider, its tileset revision kept) or "dismissed"."""@en ;
+    rdfs:domain cdom:Keyframe ;
+    rdfs:range xsd:string .

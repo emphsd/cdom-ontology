@@ -1,0 +1,445 @@
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix opm:    <https://w3id.org/opm#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix sosa:   <http://www.w3.org/ns/sosa/> .
+@prefix qudt:   <http://qudt.org/schema/qudt/> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+
+# =============================================================================
+# cdom 0.7.2 (0.7.0 + ranked hypotheses, the fitted end of a fault, inputs a detector leaves
+# out, detection by simulating the hypotheses) - faults: how components fail, how it shows in the measurements, and the
+# faults a detector finds, on the live campus or in a study. Load into the schema graph next to cdom.ttl,
+# cdom-meta.ttl, cdom-branch.ttl and cdom-study.ttl. 0.9.0: a detection run works on a branch
+# (cdom:onBranch), its detections on simulated series go to its run graph.
+#
+# Two parts; the evaluation of detectors (faults injected on purpose, matched with the
+# detections) is a separate module, cdom-fault-eval.ttl, loaded where evaluations are made.
+#
+# 1. Knowledge (reference data, like cdom:OperatingProfile: not components, not
+#    versioned). A failure mode (cdom:FailureMode) is a way a class of component fails:
+#    a cooling unit that stops cooling, a machine overloaded, a door left open, a sensor
+#    that drifts. It lists its symptoms (cdom:Symptom): which quantity kind changes, how
+#    (a step, a drift, a stuck value, more noise, two sides converging, or nothing at
+#    all) and where, relative to the failing component: on its own data points ("self"),
+#    on the data points of its zone ("zone"), on those of the zones that share an
+#    interface with it ("neighbour"), or on the faulty data point itself ("point").
+#    The scopes "zone" and "neighbour" are where the campus topology enters detection:
+#    the neighbours are read from the zone interfaces (cdom:ZoneInterface, bot:interfaceOf),
+#    and an expected absence ("the neighbours do not move") is as telling as a presence.
+#
+# 2. Detection, an operation of the twin. A detection run (cdom:DetectionRun) runs on a
+#    branch (cdom:onBranch, cdom-study.ttl; 0.9.0) with a configuration (cdom:withConfiguration: method,
+#    windows, thresholds, how the expected values are computed, detector version), and
+#    produces detections (cdom:FaultDetection): on which component, from which evidence,
+#    with which ranked hypotheses (cdom:FaultHypothesis), and, when it is the consequence
+#    of another detection, through which interface (cdom:explainedBy, cdom:viaInterface).
+#    Where they are written (0.9.0) depends on what was observed, not on the branch: a run
+#    on measurements of the real campus (the main branch, a live detector) writes its
+#    detections to the main branch's edit graph through the API: they are events of the
+#    campus. A run on simulated series (a detector test of a study) writes them to its own
+#    graph (cdom:runGraph), never to a branch, never merged; it reads the branch the
+#    simulation ran on, at the simulation's cdom:modelAsOf. A person confirms or rejects a detection
+#    (cdom:detectionStatus "confirmed" / "false-alarm").
+#    Time series stay in the time-series store; the graph holds the events.
+#
+# Detection, as the services implement it (not part of the model). Two ways:
+# - "residual-rules": each data point's residual (measured minus expected) is tested for
+#   the patterns of the symptoms; a failure mode's score is how well the observed
+#   patterns at its scopes match its symptoms, absences included; a detection whose
+#   anomaly is explained by another one across an interface is marked "explained"
+#   instead of being raised on its own.
+# - "hypothesis-simulation" (0.7.2): the expected values come from the zones' heat
+#   balance read from the graph ("thermal-model"), driven by what was measured (weather,
+#   machines' power, presence, units' states, door contacts); when residuals appear, each
+#   failure mode that fits a component of the zones concerned and their neighbours is
+#   simulated with the same model from the building's state at the start, its end fitted
+#   (cdom:fittedEnd), and scored on all the data points at once; the hypotheses are ranked
+#   (cdom:hypothesisRank), the score being the share of the gap to the model the
+#   hypothesis explains. A neighbour's reaction (its unit working harder) is then part of
+#   the cause, not a detection of its own. A configuration may leave inputs out
+#   (cdom:excludedInput: the door contacts, to see what the temperatures alone tell).
+#
+# Values a model needs and the campus does not record (a wall's thermal transmittance, a
+# set point) are not a separate kind of data: they are ordinary states, written to the main
+# branch when they describe the campus, or to the delta of a hypothetical branch when they
+# are assumed (cdom-branch.ttl).
+# =============================================================================
+
+<https://digital_twin.org/campusDomain/fault>
+    a owl:Ontology ;
+    dct:title "Campus Domain Ontology (cdom) - faults module"@en ;
+    dct:creator "Y.L" ;
+    owl:versionInfo "0.9.0" ;
+    rdfs:comment "0.7.2: cdom:hypothesisRank, cdom:fittedEnd, cdom:excludedInput, the method \"hypothesis-simulation\"."@en ;
+    owl:imports <https://digital_twin.org/campusDomain/study> ;
+    rdfs:seeAlso
+        <http://www.w3.org/ns/sosa/> ,
+        <https://brickschema.org/schema/Brick> .
+
+
+# ---------------------------------------------------------------------------
+# 1. Knowledge: failure modes and their symptoms
+# ---------------------------------------------------------------------------
+
+cdom:FailureMode
+    a owl:Class ;
+    rdfs:label "Failure mode"@en , "Mode de défaillance"@fr ;
+    skos:altLabel "fault type"@en , "type de défaut"@fr , "panne type"@fr ;
+    rdfs:comment """A way a class of component fails (cdom:failureOf), described by its
+        symptoms in the measurements (cdom:hasSymptom). Reference data, like an operating
+        profile: it is not a component, has no location and is not versioned; a revised
+        description is a new failure mode."""@en ;
+    skos:scopeNote """Failure-mode taxonomies (ISO 14224 for equipment, the fault points of
+        Brick) name failures; here a failure mode also says how it shows, so a detector can
+        recognise it from the data and the topology."""@en .
+
+cdom:failureOf
+    a owl:ObjectProperty ;
+    rdfs:label "failure of"@en , "défaillance de"@fr ;
+    rdfs:comment """The class of component the failure mode can happen to: a machine class
+        (cdom:ThermalMachine), cdom:ZoneInterface (a door left open), cdom:SensorMeasurement
+        (a data point that drifts or sticks), a zone class."""@en ;
+    rdfs:domain cdom:FailureMode ;
+    rdfs:range owl:Class .
+
+cdom:faultCategory
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "fault category"@en , "catégorie de défaut"@fr ;
+    rdfs:comment """What fails: "process" (the equipment or the zone misbehaves), "sensor"
+        (a data point misreports, the reality is unchanged), "interface" (what separates two
+        zones changes: a door left open, a broken window), "control" (a set point or
+        schedule is wrong)."""@en ;
+    rdfs:domain cdom:FailureMode ;
+    rdfs:range xsd:string .
+
+cdom:hasSymptom
+    a owl:ObjectProperty ;
+    rdfs:label "has symptom"@en , "a pour symptôme"@fr ;
+    rdfs:domain cdom:FailureMode ;
+    rdfs:range cdom:Symptom .
+
+cdom:Symptom
+    a owl:Class ;
+    rdfs:label "Symptom"@en , "Symptôme"@fr ;
+    skos:altLabel "signature"@en , "signature"@fr ;
+    rdfs:comment """How a failure mode shows in one quantity kind, at one place relative to
+        the failing component (cdom:symptomScope): the pattern of the residual
+        (cdom:symptomPattern), how long it takes to show (cdom:symptomTimeScale), how
+        characteristic it is (cdom:symptomWeight), and whether it is expected present or
+        absent (cdom:symptomExpectation)."""@en .
+
+cdom:symptomQuantityKind
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "symptom quantity kind"@en , "grandeur du symptôme"@fr ;
+    rdfs:comment "The QUDT quantity kind whose data points show the symptom (the quantity kind of cdom:DescribesAMeasurement)."@en ;
+    rdfs:domain cdom:Symptom ;
+    rdfs:range qudt:QuantityKind .
+
+cdom:symptomScope
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "symptom scope"@en , "portée du symptôme"@fr ;
+    rdfs:comment """Where the symptom shows, relative to the failing component c:
+        "self": the data points that monitor c (cdom:monitors), or that c carries;
+        "zone": the data points that monitor the zone of c (c itself for a zone, its
+        containing zone for an element, the zones it bounds for an interface, the zone of
+        its element for a data point; for a data point, its own zone's other data points of
+        the same quantity kind);
+        "neighbour": the data points of the zones that share a zone interface with the zone
+        of c (cdom:throughPassage restricts to interfaces that allow passage);
+        "point": the failing data point itself (sensor faults)."""@en ;
+    rdfs:domain cdom:Symptom ;
+    rdfs:range xsd:string .
+
+cdom:symptomPattern
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "symptom pattern"@en , "forme du symptôme"@fr ;
+    rdfs:comment """The shape of the residual (measured minus expected): "step-up",
+        "step-down" (a sudden change), "drift-up", "drift-down", "drift" (a slow change, the
+        last in either direction), "stuck" (no variation), "noisier" (more variation),
+        "converge" (two zones' values move toward each other)."""@en ;
+    rdfs:domain cdom:Symptom ;
+    rdfs:range xsd:string .
+
+cdom:symptomExpectation
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "symptom expectation"@en , "attente du symptôme"@fr ;
+    rdfs:comment """"present" (default): the pattern is expected; "absent": the scope is
+        expected to stay normal (a drifting sensor: its zone's other sensors and the
+        neighbours do not move). Absences are how sensor faults are told from real events."""@en ;
+    rdfs:domain cdom:Symptom ;
+    rdfs:range xsd:string .
+
+cdom:symptomTimeScale
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "symptom time scale"@en , "échelle de temps du symptôme"@fr ;
+    rdfs:comment "How long the symptom typically takes to show (e.g. PT5M for a step, PT6H for a drift): the window the detector tests."@en ;
+    rdfs:domain cdom:Symptom ;
+    rdfs:range xsd:duration .
+
+cdom:symptomWeight
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "symptom weight"@en , "poids du symptôme"@fr ;
+    rdfs:comment "How characteristic the symptom is of the failure mode, from 0 to 1: its share in the mode's score."@en ;
+    rdfs:domain cdom:Symptom ;
+    rdfs:range xsd:decimal .
+
+cdom:throughPassage
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "through passage"@en , "par un passage"@fr ;
+    rdfs:comment "For the \"neighbour\" scope: only across interfaces that allow passage (cdom:AllowsPassage true: doors, openings)."@en ;
+    rdfs:domain cdom:Symptom ;
+    rdfs:range xsd:boolean .
+
+
+# ---------------------------------------------------------------------------
+# 2. Detection
+# ---------------------------------------------------------------------------
+
+cdom:faultOn
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "fault on"@en , "défaut sur"@fr ;
+    rdfs:comment """The component the fault is on: a machine, a zone, a zone interface or a
+        data point (cdom:SensorMeasurement). No range: a component of the branch the run
+        reads."""@en .
+
+cdom:DetectionRun
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Detection run"@en , "Exécution de détection"@fr ;
+    rdfs:comment """A run of a detector on a branch (cdom:onBranch), with one configuration
+        (cdom:withConfiguration), over a period of measurements (dct:temporal: a
+        dct:PeriodOfTime with dcat:startDate and dcat:endDate; the series or their datasets
+        as prov:used). It records which state of the campus model it used (cdom:modelAsOf,
+        by default the end of its period) and its tool (prov:wasAssociatedWith). It may be an
+        activity of a study (cdom:ofStudy), whose scope and period then bound it, and may
+        narrow its zones with its own cdom:hasScope. A live detector runs on the main branch
+        as a series of short runs (one per window, or one per day)."""@en .
+
+cdom:onProject
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    owl:deprecated true ;
+    rdfs:label "on project"@en , "sur le projet"@fr ;
+    rdfs:comment """Deprecated in 0.9.0: a detection run works on a branch (cdom:onBranch,
+        cdom-study.ttl), not on a deployment."""@en ;
+    rdfs:domain cdom:DetectionRun ;
+    rdfs:range cdom:Project .
+
+cdom:withConfiguration
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf prov:used ;
+    rdfs:label "with configuration"@en , "avec la configuration"@fr ;
+    rdfs:domain cdom:DetectionRun ;
+    rdfs:range cdom:DetectorConfiguration .
+
+cdom:DetectorConfiguration
+    a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Detector configuration"@en , "Configuration de détecteur"@fr ;
+    skos:altLabel "detector settings"@en , "paramètres du détecteur"@fr ;
+    rdfs:comment """How a detector was set for a run: its method (cdom:detectionMethod),
+        whether it uses the topology (cdom:usesTopology), the window it tests
+        (cdom:windowLength), the residual threshold (cdom:residualThreshold), how long an
+        anomaly must last before it is raised (cdom:persistence), how the expected values
+        are computed (cdom:expectationModel) and the detector's version
+        (cdom:detectorVersion). The complete settings are a file (cdom:hasArtefact
+        "sha256:…"). Not versioned: other settings are another configuration, so two runs
+        compare by their configurations."""@en .
+
+cdom:detectionMethod
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "detection method"@en , "méthode de détection"@fr ;
+    rdfs:comment """"threshold" (operating limits), "residual-rules" (residual tests matched
+        with the failure modes' symptoms), "hypothesis-simulation" (residuals against a
+        model, the failure modes simulated with the same model and ranked by the share of
+        the gap they explain), "forecast-band" (values outside a forecast's band, e.g.
+        Chronos-2)."""@en ;
+    rdfs:domain cdom:DetectorConfiguration ;
+    rdfs:range xsd:string .
+
+cdom:usesTopology
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "uses topology"@en , "utilise la topologie"@fr ;
+    rdfs:comment "Whether the detector uses the \"zone\" and \"neighbour\" scopes (zone interfaces), or judges each data point alone."@en ;
+    rdfs:domain cdom:DetectorConfiguration ;
+    rdfs:range xsd:boolean .
+
+cdom:windowLength
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "window length"@en , "longueur de fenêtre"@fr ;
+    rdfs:comment "The length of the window of measurements each test looks at (e.g. PT1H)."@en ;
+    rdfs:domain cdom:DetectorConfiguration ;
+    rdfs:range xsd:duration .
+
+cdom:residualThreshold
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "residual threshold"@en , "seuil de résidu"@fr ;
+    rdfs:comment "The normalised residual (multiples of the usual spread) beyond which a pattern counts (e.g. 3)."@en ;
+    rdfs:domain cdom:DetectorConfiguration ;
+    rdfs:range xsd:decimal .
+
+cdom:persistence
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "persistence"@en , "persistance"@fr ;
+    rdfs:comment "How long an anomaly must last before a detection is raised (e.g. PT15M)."@en ;
+    rdfs:domain cdom:DetectorConfiguration ;
+    rdfs:range xsd:duration .
+
+cdom:expectationModel
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "expectation model"@en , "modèle d'attente"@fr ;
+    rdfs:comment """How the expected value of a data point is computed: "daily-profile" (the
+        same time on recent normal days), "regression" (from related quantities),
+        "thermal-model" (the zones' heat balance from the graph), "forecast" (a forecasting
+        model, e.g. Chronos-2)."""@en ;
+    rdfs:domain cdom:DetectorConfiguration ;
+    rdfs:range xsd:string .
+
+cdom:detectorVersion
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "detector version"@en , "version du détecteur"@fr ;
+    rdfs:domain cdom:DetectorConfiguration ;
+    rdfs:range xsd:string .
+
+cdom:excludedInput
+    a owl:ObjectProperty ;
+    rdfs:label "excluded input"@en , "entrée écartée"@fr ;
+    rdfs:comment """What the detector does not read, though it exists: the data points of
+        sensors of a class, or of sensors mounted on elements of a class (beo:Door: the door
+        contacts), or of a QUDT quantity kind. To compare what a detector finds with and
+        without a kind of sensor, on the same data."""@en ;
+    rdfs:domain cdom:DetectorConfiguration .
+
+cdom:FaultDetection
+    a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Fault detection"@en , "Détection de défaut"@fr ;
+    skos:altLabel "alarm"@en , "anomaly"@en , "alarme"@fr , "anomalie"@fr ;
+    rdfs:comment """What a detection run (prov:wasGeneratedBy) concluded about one
+        component (cdom:faultOn) over a period (cdom:windowStart, cdom:windowEnd), raised at
+        cdom:validFrom on the series it ran on (cdom 0.6.0: on simulated series, a simulated
+        moment), else at prov:generatedAtTime, when the run produced it: the evidence (cdom:hasEvidence), the ranked hypotheses
+        (cdom:hasHypothesis), its status (cdom:detectionStatus) and, when it is the
+        consequence of another detection across an interface, cdom:explainedBy and
+        cdom:viaInterface. In the main branch's edit graph when its run observed the real
+        campus, in its run's graph (cdom:runGraph) when it ran on simulated series."""@en .
+
+cdom:windowStart
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "window start"@en , "début de la fenêtre"@fr ;
+    rdfs:domain cdom:FaultDetection ;
+    rdfs:range xsd:dateTime .
+
+cdom:windowEnd
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "window end"@en , "fin de la fenêtre"@fr ;
+    rdfs:comment "End of the anomalous period; absent while it lasts."@en ;
+    rdfs:domain cdom:FaultDetection ;
+    rdfs:range xsd:dateTime .
+
+cdom:fittedEnd
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "fitted end"@en , "fin estimée"@fr ;
+    rdfs:comment """When the best hypothesis says the fault itself ended, as fitted by the
+        model (a unit back to work at 14:00). Not the end of the anomalous period
+        (cdom:windowEnd), which lasts while the zone recovers."""@en ;
+    rdfs:domain cdom:FaultDetection ;
+    rdfs:range xsd:dateTime .
+
+cdom:detectionStatus
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "detection status"@en , "statut de la détection"@fr ;
+    rdfs:comment """"open" (raised, not reviewed), "explained" (the consequence of another
+        detection, cdom:explainedBy: not raised on its own), "confirmed" (a person confirmed
+        it), "false-alarm" (a person rejected it), "cleared" (back to normal)."""@en ;
+    rdfs:domain cdom:FaultDetection ;
+    rdfs:range xsd:string .
+
+cdom:hasHypothesis
+    a owl:ObjectProperty ;
+    rdfs:label "has hypothesis"@en , "a pour hypothèse"@fr ;
+    rdfs:domain cdom:FaultDetection ;
+    rdfs:range cdom:FaultHypothesis .
+
+cdom:FaultHypothesis
+    a owl:Class ;
+    rdfs:label "Fault hypothesis"@en , "Hypothèse de défaut"@fr ;
+    rdfs:comment "One failure mode a detection considers (cdom:hypothesisMode) with its score (cdom:score, 0 to 1) and its rank among the detection's hypotheses (cdom:hypothesisRank)."@en .
+
+cdom:hypothesisMode
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "hypothesis mode"@en , "mode envisagé"@fr ;
+    rdfs:domain cdom:FaultHypothesis ;
+    rdfs:range cdom:FailureMode .
+
+cdom:score
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "score"@en , "score"@fr ;
+    rdfs:comment """How well the hypothesis accounts for the data, from 0 to 1: with
+        "residual-rules", how well the observed patterns match the failure mode's symptoms;
+        with "hypothesis-simulation", the share of the gap between the measurements and
+        the model that the hypothesis, simulated, explains."""@en ;
+    rdfs:domain cdom:FaultHypothesis ;
+    rdfs:range xsd:decimal .
+
+cdom:hypothesisRank
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "hypothesis rank"@en , "rang de l'hypothèse"@fr ;
+    rdfs:comment """1 for the hypothesis the detector retains, 2 for the next best, and so on.
+        A detection has one hypothesis of rank 1; its diagnosis is right when that
+        hypothesis's mode is the one injected (cdom-fault-eval.ttl)."""@en ;
+    rdfs:domain cdom:FaultHypothesis ;
+    rdfs:range xsd:integer .
+
+cdom:hasEvidence
+    a owl:ObjectProperty ;
+    rdfs:label "has evidence"@en , "a pour indice"@fr ;
+    rdfs:domain cdom:FaultDetection ;
+    rdfs:range cdom:FaultEvidence .
+
+cdom:FaultEvidence
+    a owl:Class ;
+    rdfs:label "Fault evidence"@en , "Indice de défaut"@fr ;
+    rdfs:comment """What one data point showed (cdom:evidenceOn): the pattern observed
+        (cdom:observedPattern, the values of cdom:symptomPattern, or "normal") and the size
+        of its normalised residual (cdom:residual)."""@en .
+
+cdom:evidenceOn
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "evidence on"@en , "indice sur"@fr ;
+    rdfs:domain cdom:FaultEvidence ;
+    rdfs:range cdom:SensorMeasurement .
+
+cdom:observedPattern
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "observed pattern"@en , "forme observée"@fr ;
+    rdfs:domain cdom:FaultEvidence ;
+    rdfs:range xsd:string .
+
+cdom:residual
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "residual"@en , "résidu"@fr ;
+    rdfs:comment "The residual divided by its usual spread (so 3 is three times the normal variation)."@en ;
+    rdfs:domain cdom:FaultEvidence ;
+    rdfs:range xsd:decimal .
+
+cdom:explainedBy
+    a owl:ObjectProperty ;
+    rdfs:label "explained by"@en , "expliqué par"@fr ;
+    rdfs:comment """The detection this one is a consequence of: a room warming because its
+        neighbour lost its cooling. Used with cdom:viaInterface, the interface the effect
+        crossed."""@en ;
+    rdfs:domain cdom:FaultDetection ;
+    rdfs:range cdom:FaultDetection .
+
+cdom:viaInterface
+    a owl:ObjectProperty ;
+    rdfs:label "via interface"@en , "par l'interface"@fr ;
+    rdfs:domain cdom:FaultDetection ;
+    rdfs:range cdom:ZoneInterface .
+

@@ -1,0 +1,94 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix opm:    <https://w3id.org/opm#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.4.0 - shapes for the zones an element serves (street lights, access barriers) and the
+# unmapped source properties. Load into the repository's SHACL shapes graph next to
+# cdom_shapes.ttl and cdom-shapes.ttl. Like cdom_shapes.ttl, it expects RDFS inference
+# (cdom:ParkingArea is a bot:Zone, cdom:StreetLight a bot:Element).
+
+cdsh:ServiceAreaShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ServiceArea ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:minCount 1 ;
+        sh:class cdom:ServiceAreaState ;
+        sh:message "A served-zones property needs at least one cdom:ServiceAreaState."@en ;
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A served-zones property has at most one current state."@en ;
+    ] ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:HasServiceAreaProperty ] ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class bot:Element ;
+        sh:message "A served-zones property belongs to exactly one bot:Element (never a zone)."@en ;
+    ] .
+
+cdsh:ServiceAreaStateShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ServiceAreaState ;
+    sh:property [
+        sh:path cdom:serves ;
+        sh:class bot:Zone ;
+        sh:message "cdom:serves points to zones."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:illuminates ;
+        sh:class bot:Zone ;
+        sh:message "cdom:illuminates points to zones."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:controlsAccessTo ;
+        sh:class bot:Zone ;
+        sh:message "cdom:controlsAccessTo points to zones."@en ;
+    ] ;
+    sh:or (
+        [ sh:path cdom:serves ; sh:minCount 1 ]
+        [ sh:path cdom:illuminates ; sh:minCount 1 ]
+        [ sh:path cdom:controlsAccessTo ; sh:minCount 1 ]
+    ) ;
+    sh:message "A service-area state names at least one zone (cdom:serves, cdom:illuminates or cdom:controlsAccessTo)."@en .
+
+# Only lights illuminate, only access equipment controls access.
+cdsh:IlluminatesShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf cdom:illuminates ;
+    sh:property [
+        sh:path ( [ sh:inversePath opm:hasPropertyState ] [ sh:inversePath cdom:HasServiceAreaProperty ] ) ;
+        sh:class cdom:LightingEquipment ;
+        sh:message "cdom:illuminates is used in the served zones of lighting equipment only."@en ;
+    ] .
+
+cdsh:ControlsAccessToShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf cdom:controlsAccessTo ;
+    sh:property [
+        sh:path ( [ sh:inversePath opm:hasPropertyState ] [ sh:inversePath cdom:HasServiceAreaProperty ] ) ;
+        sh:class cdom:AccessControlEquipment ;
+        sh:message "cdom:controlsAccessTo is used in the served zones of access control equipment only."@en ;
+    ] .
+
+# Attributes kept as they come from a source (no cdom property kind): named, with a dataset.
+cdsh:SourcePropertyShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SourceProperty ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:message "A source property keeps the name of its source field as rdfs:label."@en ;
+    ] ;
+    sh:property [
+        sh:path opm:hasPropertyState ;
+        sh:qualifiedValueShape [ sh:class opm:CurrentPropertyState ] ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A source property has at most one current state."@en ;
+    ] .

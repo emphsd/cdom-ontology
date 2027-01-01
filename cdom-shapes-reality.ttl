@@ -1,0 +1,171 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.4.1 - blocking shapes for 360° panoramas (cdom:Panorama360) and for the reality
+# geometries of zones and elements (laser scans "as_built", Gaussian splats "appearance";
+# defined for data to come, not produced by the app yet). Load into the
+# repository's SHACL shapes graph next to cdom-shapes.ttl and cdom-shapes-equipment.ttl.
+# Expects RDFS inference (cdom:Panorama360 is a cdom:RealityCapture, cdom:capturedIn a
+# sub-property of cdom:depicts).
+# The data side (file, camera pose, technical metadata) is checked by gis
+# migration 009 and the JSON schemas schemas/capture-panorama.schema.json, not here.
+
+cdsh:RealityCaptureShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RealityCapture ;
+    sh:property [
+        sh:path cdom:hasArtefact ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^urn:campus-gis:capture:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" ;
+        sh:message "A capture has one artefact: \"urn:campus-gis:capture:<uuid>\" (no version)."@en ;
+    ] ;
+    sh:property [
+        sh:path prov:generatedAtTime ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A capture has one capture time (prov:generatedAtTime)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:depicts ;
+        sh:minCount 1 ;
+        sh:class cdom:DigitalTwinComponent ;
+        sh:message "A capture depicts at least one zone or element of the twin."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:capturedIn ;
+        sh:maxCount 1 ;
+        sh:class bot:Zone ;
+        sh:message "A capture is taken in at most one zone."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:typeOfInformation ;
+        sh:maxCount 1 ;
+        sh:in ( "Public" "Restricted for users" "Only for admins" ) ;
+        sh:message "Access level: \"Public\", \"Restricted for users\" or \"Only for admins\"."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:captureDevice ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A capture names at most one device (cdom:captureDevice)."@en ;
+    ] ;
+    sh:property [
+        sh:path prov:wasAttributedTo ;
+        sh:maxCount 1 ;
+        sh:message "A capture is attributed to at most one agent."@en ;
+    ] .
+
+# Two captures never share an artefact.
+cdsh:UniqueArtefactShape
+    a sh:NodeShape ;
+    sh:targetObjectsOf cdom:hasArtefact ;
+    sh:property [
+        sh:path [ sh:inversePath cdom:hasArtefact ] ;
+        sh:maxCount 1 ;
+        sh:message "An artefact belongs to one capture only."@en ;
+    ] .
+
+# A capture is a record of the campus, never a component of the twin.
+cdsh:CaptureIsNotComponentShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RealityCapture ;
+    sh:not [ sh:class cdom:DigitalTwinComponent ] ;
+    sh:message "A reality capture is a record of the campus, not a component of the twin."@en .
+
+cdsh:Panorama360Shape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Panorama360 ;
+    sh:property [
+        sh:path cdom:capturedIn ;
+        sh:minCount 1 ;
+        sh:message "A 360° panorama is taken in exactly one zone (cdom:capturedIn)."@en ;
+    ] .
+
+
+# ---------------------------------------------------------------------------
+# Facts read from captures
+# ---------------------------------------------------------------------------
+
+cdsh:CaptureExtractionShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:CaptureExtraction ;
+    sh:property [
+        sh:path prov:used ;
+        sh:minCount 1 ;
+        sh:class cdom:RealityCapture ;
+        sh:message "A capture extraction uses at least one reality capture (prov:used)."@en ;
+    ] ;
+    sh:property [
+        sh:path cdom:extractionMethod ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A capture extraction says how it was done (cdom:extractionMethod: \"manual\" or a tool and version)."@en ;
+    ] .
+
+cdsh:ConfidenceShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf cdom:confidence ;
+    sh:property [
+        sh:path cdom:confidence ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1 ;
+        sh:message "cdom:confidence is one decimal between 0 and 1."@en ;
+    ] ;
+    sh:property [
+        sh:path prov:wasGeneratedBy ;
+        sh:qualifiedValueShape [ sh:class cdom:CaptureExtraction ] ;
+        sh:qualifiedMinCount 1 ;
+        sh:message "A fact with a confidence comes from a capture extraction (prov:wasGeneratedBy)."@en ;
+    ] .
+
+# A fact generated by an extraction says which capture it was read from.
+cdsh:ExtractedFactShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf prov:wasGeneratedBy ;
+    sh:or (
+        [ sh:not [ sh:path prov:wasGeneratedBy ;
+                   sh:qualifiedValueShape [ sh:class cdom:CaptureExtraction ] ;
+                   sh:qualifiedMinCount 1 ] ]
+        [ sh:path prov:wasDerivedFrom ;
+          sh:qualifiedValueShape [ sh:class cdom:RealityCapture ] ;
+          sh:qualifiedMinCount 1 ]
+    ) ;
+    sh:message "A fact generated by a capture extraction is prov:wasDerivedFrom the capture it was read from."@en .
+
+
+# ---------------------------------------------------------------------------
+# Reality geometries: a laser scan is "as_built" / "pointcloud", a splat "appearance" / "splat"
+# ---------------------------------------------------------------------------
+
+cdsh:RealityGeometryRoleShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:GeometryRepresentationState ;
+    sh:and (
+        [ sh:or ( [ sh:not [ sh:path cdom:geometryRole ; sh:hasValue "as_built" ] ]
+                  [ sh:path cdom:geometryKind ; sh:hasValue "pointcloud" ] ) ]
+        [ sh:or ( [ sh:not [ sh:path cdom:geometryRole ; sh:hasValue "appearance" ] ]
+                  [ sh:path cdom:geometryKind ; sh:hasValue "splat" ] ) ]
+        [ sh:or ( [ sh:not [ sh:path cdom:geometryKind ; sh:hasValue "pointcloud" ] ]
+                  [ sh:path cdom:geometryRole ; sh:hasValue "as_built" ] ) ]
+        [ sh:or ( [ sh:not [ sh:path cdom:geometryKind ; sh:hasValue "splat" ] ]
+                  [ sh:path cdom:geometryRole ; sh:hasValue "appearance" ] ) ]
+    ) ;
+    sh:message "Role \"as_built\" goes with kind \"pointcloud\", role \"appearance\" with kind \"splat\", and only those."@en .
+
+cdsh:RealityGeometrySourceShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:GeometryRepresentationState ;
+    sh:or (
+        [ sh:not [ sh:path cdom:geometryRole ; sh:in ( "as_built" "appearance" ) ; sh:minCount 1 ] ]
+        [ sh:path cdom:HasGeometrySource ; sh:minCount 1 ; sh:maxCount 1 ;
+          sh:pattern "^urn:campus-gis:reality:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@[1-9][0-9]*$" ]
+    ) ;
+    sh:message "A scan or splat geometry points to one versioned reality record: \"urn:campus-gis:reality:<uuid>@<version>\"."@en .

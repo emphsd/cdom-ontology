@@ -1,0 +1,126 @@
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix qudt:   <http://qudt.org/schema/qudt/> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+
+# =============================================================================
+# cdom 0.9.0 (injections in their run's graph); 0.7.2 (0.7.0 + how the figures are computed from the links) - evaluation of fault detection: faults introduced on purpose, so that what
+# a detector finds can be compared with what really happened. Not needed to detect
+# faults (cdom-fault.ttl): load it where detectors are evaluated.
+#
+# A fault injection (cdom:FaultInjection) is a fault introduced on purpose, with its
+# failure mode, component, time, shape and size: the ground truth. It is introduced by
+# an activity (cdom:injectedBy):
+# - a simulation of a study (cdom:Simulation): the fault is in the simulated series;
+# - a test campaign (cdom:TestCampaign): a real test on the campus (a door opened for an
+#   hour, a unit switched off), so the ground truth is on real measurements.
+# Both belong to a study, inside its period. The injections are written to the
+# activity's own graph (cdom:runGraph, 0.9.0), never to a branch: a fault injected in a
+# simulation is a condition of that run, not a state of the campus, and the ground truth
+# of a test campaign is a record of the test, kept with it.
+#
+# The evaluation of a study links each detection to the injection it found
+# (cdom:matchesInjection). From these links: an injection no detection matches was
+# missed; a raised detection that matches none is a false alarm; the delay is the time
+# between the injection's start and the detection; the diagnosis is right when the
+# injected mode is the detection's best hypothesis (cdom:hypothesisRank 1).
+#
+# These figures are not stored: they follow from the links, so a corrected link corrects
+# them. Per injection of a simulation, for one detection run (0.7.2):
+#
+#   SELECT ?inj ?mode ?t0 (MIN(?w) AS ?firstDetection) (MAX(?right) AS ?rightCause) WHERE {
+#     ?inj a cdom:FaultInjection ; cdom:injectedBy ?sim ; cdom:injectedMode ?mode ;
+#          prov:startedAtTime ?t0 .
+#     OPTIONAL {
+#       ?d cdom:matchesInjection ?inj ; prov:wasGeneratedBy ?run ; cdom:windowStart ?w .
+#       OPTIONAL { ?d cdom:hasHypothesis [ cdom:hypothesisRank 1 ; cdom:hypothesisMode ?best ] }
+#       BIND (COALESCE(?best = ?mode, false) AS ?right)
+#     }
+#   } GROUP BY ?inj ?mode ?t0
+#
+# (?run bound to the detection run evaluated; no ?firstDetection: missed; the delay is
+# ?firstDetection - ?t0, computed by the caller.) False alarms: the run's
+# detections, not "explained", with no cdom:matchesInjection.
+#
+# How a detection is matched (the evaluation's rule, written in its configuration's
+# file): it starts while the injection lasts, from an hour before its start to six hours
+# after its end (the building's response lags), on its component or in its zone; an
+# alarm already running when the injection starts does not count. A sensor drift lasts
+# until the sensor is recalibrated, so to the end of the simulation.
+# =============================================================================
+
+<https://digital_twin.org/campusDomain/fault-eval>
+    a owl:Ontology ;
+    dct:title "Campus Domain Ontology (cdom) - evaluation of fault detection"@en ;
+    dct:creator "Y.L" ;
+    owl:versionInfo "0.9.0" ;
+    owl:imports <https://digital_twin.org/campusDomain/fault> .
+
+cdom:FaultInjection
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Fault injection"@en , "Injection de défaut"@fr ;
+    skos:altLabel "ground truth"@en , "vérité terrain"@fr , "scenario fault"@en ;
+    rdfs:comment """A fault introduced on purpose (cdom:injectedBy: a simulation or a test
+        campaign of a study): its failure mode (cdom:injectedMode), the component
+        (cdom:faultOn), when (prov:startedAtTime, prov:endedAtTime), how
+        (cdom:injectionShape) and how much (cdom:magnitude). The ground truth detections
+        are evaluated against. Written in its activity's graph (cdom:runGraph)."""@en .
+
+cdom:TestCampaign
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Test campaign"@en , "Campagne d'essais"@fr ;
+    skos:altLabel "fault test"@en , "essai de défaut"@fr ;
+    rdfs:comment """Real tests on the campus within a study (cdom:ofStudy), during which faults
+        are introduced on purpose and recorded as injections: the ground truth on real
+        measurements. Its persons in charge are its prov:wasAssociatedWith."""@en .
+
+cdom:injectedBy
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf prov:wasInformedBy ;
+    rdfs:label "injected by"@en , "injecté par"@fr ;
+    rdfs:comment "The simulation (cdom:Simulation) or test campaign (cdom:TestCampaign) that introduced the fault."@en ;
+    rdfs:domain cdom:FaultInjection ;
+    rdfs:range prov:Activity .
+
+cdom:injectedMode
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "injected mode"@en , "mode injecté"@fr ;
+    rdfs:domain cdom:FaultInjection ;
+    rdfs:range cdom:FailureMode .
+
+cdom:injectionShape
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "injection shape"@en , "forme de l'injection"@fr ;
+    rdfs:comment """How the fault was applied: "step" (at once), "ramp" (growing over its
+        duration), "stuck" (a data point frozen), "noise" (added variation), "switch" (a
+        state changed: a door opened, a unit stopped)."""@en ;
+    rdfs:domain cdom:FaultInjection ;
+    rdfs:range xsd:string .
+
+cdom:magnitude
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "magnitude"@en , "amplitude"@fr ;
+    rdfs:comment "The size of the change, in cdom:magnitudeUnit (e.g. 100 % loss of cooling, 0.4 K per hour of drift)."@en ;
+    rdfs:domain cdom:FaultInjection ;
+    rdfs:range xsd:decimal .
+
+cdom:magnitudeUnit
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "magnitude unit"@en , "unité de l'amplitude"@fr ;
+    rdfs:domain cdom:FaultInjection ;
+    rdfs:range qudt:Unit .
+
+cdom:matchesInjection
+    a owl:ObjectProperty ;
+    rdfs:label "matches injection"@en , "correspond à l'injection"@fr ;
+    rdfs:comment """Set by the evaluation of a study: the injection this detection found (both
+        of the same study). A raised detection without it is a false alarm; an injection
+        no detection matches was missed."""@en ;
+    rdfs:domain cdom:FaultDetection ;
+    rdfs:range cdom:FaultInjection .

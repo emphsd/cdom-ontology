@@ -1,0 +1,35 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.9.0 - blocking shapes for the evaluation of fault detection (cdom-fault-eval.ttl).
+# SHACL Core only. Checks that need SPARQL are in cdom-checks-fault-eval.ttl.
+
+cdsh:FaultInjectionShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultInjection ;
+    sh:property [ sh:path cdom:injectedMode ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cdom:FailureMode ;
+                  sh:message "An injection names one failure mode."@en ] ;
+    sh:property [ sh:path cdom:faultOn ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:message "An injection is on one component."@en ] ;
+    sh:property [ sh:path cdom:injectedBy ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:or ( [ sh:class cdom:Simulation ] [ sh:class cdom:TestCampaign ] ) ;
+                  sh:message "An injection is introduced by one simulation or one test campaign."@en ] ;
+    sh:property [ sh:path prov:startedAtTime ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ;
+                  sh:message "An injection has a start time."@en ] ;
+    sh:property [ sh:path prov:endedAtTime ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path prov:startedAtTime ; sh:lessThan prov:endedAtTime ;
+                  sh:message "An injection ends after it starts."@en ] ;
+    sh:property [ sh:path cdom:injectionShape ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "step" "ramp" "stuck" "noise" "switch" ) ;
+                  sh:message "Injection shape: step, ramp, stuck, noise or switch."@en ] ;
+    sh:property [ sh:path cdom:magnitude ; sh:maxCount 1 ; sh:datatype xsd:decimal ] .
+
+cdsh:TestCampaignShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:TestCampaign ;
+    sh:property [ sh:path cdom:ofStudy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cdom:Study ;
+                  sh:message "A test campaign belongs to one study."@en ] ;
+    sh:property [ sh:path prov:startedAtTime ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] .

@@ -1,0 +1,748 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix cdom: <https://digital_twin.org/campusDomain#> .
+
+<https://digital_twin.org/campusDomain/vocab>
+    a owl:Ontology ;
+    dct:title "cdom controlled values"@en ;
+    owl:versionInfo "0.4.2" ;
+    dct:description "Allowed values of the cdom property kinds that point here with cdom:valueScheme. skos:notation is the value written in schema:value; prefLabel and altLabel are what people say; hiddenLabel are other raw spellings found in IFC files. Generated from property_catalogue.yaml."@en .
+
+cdom:SpecialUseValues
+    a skos:ConceptScheme ;
+    skos:prefLabel "Special uses"@en , "Usages"@fr ;
+    dct:subject cdom:SpecialUse ;
+    skos:hasTopConcept cdom:SpecialUse_Bedroom , cdom:SpecialUse_Office , cdom:SpecialUse_Classroom , cdom:SpecialUse_Laboratory , cdom:SpecialUse_Reception , cdom:SpecialUse_UtilityRoom , cdom:SpecialUse_LectureHall , cdom:SpecialUse_Kitchen , cdom:SpecialUse_SnackBar , cdom:SpecialUse_MeetingRoom , cdom:SpecialUse_StudyRoom , cdom:SpecialUse_ConferenceRoom , cdom:SpecialUse_Bathroom , cdom:SpecialUse_Circulation , cdom:SpecialUse_Storage , cdom:SpecialUse_ExaminationRoom , cdom:SpecialUse_Stairwell , cdom:SpecialUse_LiftShaft , cdom:SpecialUse_ServiceShaft , cdom:SpecialUse_Workshop , cdom:SpecialUse_Technical , cdom:SpecialUse_Library , cdom:SpecialUse_Restaurant , cdom:SpecialUse_Education , cdom:SpecialUse_Dormitory , cdom:SpecialUse_Housing , cdom:SpecialUse_Service , cdom:SpecialUse_Administrative , cdom:SpecialUse_Infrastructure , cdom:SpecialUse_Conference , cdom:SpecialUse_Worship , cdom:SpecialUse_Healthcare , cdom:SpecialUse_Research , cdom:SpecialUse_Sports .
+
+cdom:SpecialUseValues_BuildingUses
+    a skos:Collection ;
+    skos:prefLabel "Building uses"@en , "Usages de bâtiment"@fr ;
+    cdom:appliesToIfcClass "IfcBuilding" ;
+    skos:member cdom:SpecialUse_Education , cdom:SpecialUse_Dormitory , cdom:SpecialUse_Housing , cdom:SpecialUse_Service , cdom:SpecialUse_Administrative , cdom:SpecialUse_Infrastructure , cdom:SpecialUse_Conference , cdom:SpecialUse_Worship , cdom:SpecialUse_Healthcare , cdom:SpecialUse_Research , cdom:SpecialUse_Sports , cdom:SpecialUse_Library , cdom:SpecialUse_Restaurant , cdom:SpecialUse_Technical .
+
+cdom:SpecialUseValues_SpaceUses
+    a skos:Collection ;
+    skos:prefLabel "Space uses"@en , "Usages de local"@fr ;
+    cdom:appliesToIfcClass "IfcSpace" ;
+    skos:member cdom:SpecialUse_Bedroom , cdom:SpecialUse_Office , cdom:SpecialUse_Classroom , cdom:SpecialUse_Laboratory , cdom:SpecialUse_Reception , cdom:SpecialUse_UtilityRoom , cdom:SpecialUse_LectureHall , cdom:SpecialUse_Kitchen , cdom:SpecialUse_SnackBar , cdom:SpecialUse_MeetingRoom , cdom:SpecialUse_Restaurant , cdom:SpecialUse_StudyRoom , cdom:SpecialUse_ConferenceRoom , cdom:SpecialUse_Bathroom , cdom:SpecialUse_Circulation , cdom:SpecialUse_Storage , cdom:SpecialUse_ExaminationRoom , cdom:SpecialUse_Technical , cdom:SpecialUse_Stairwell , cdom:SpecialUse_LiftShaft , cdom:SpecialUse_ServiceShaft , cdom:SpecialUse_Workshop , cdom:SpecialUse_Library .
+
+cdom:SpecialUse_Bedroom
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Bedroom" ;
+    skos:prefLabel "Bedroom"@en , "Chambre"@fr ;
+    skos:altLabel "dorm room"@en ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Office
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Office" ;
+    skos:prefLabel "Office"@en , "Bureau"@fr ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Classroom
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Classroom" ;
+    skos:prefLabel "Classroom"@en , "Salle d'enseignement"@fr ;
+    skos:altLabel "teaching room"@en , "lecture room"@en ;
+    skos:hiddenLabel "Salle de cours" , "Salle de classe" ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Laboratory
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Laboratory" ;
+    skos:prefLabel "Laboratory"@en , "Laboratoire"@fr ;
+    skos:altLabel "lab"@en ;
+    skos:hiddenLabel "Salle de TP" ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Reception
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Reception" ;
+    skos:prefLabel "Reception"@en , "Accueil"@fr ;
+    skos:altLabel "front desk"@en , "welcome desk"@en ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_UtilityRoom
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Utility room" ;
+    skos:prefLabel "Utility room"@en , "Local"@fr ;
+    skos:altLabel "premises"@en , "local"@en ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_LectureHall
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Lecture hall" ;
+    skos:prefLabel "Lecture hall"@en , "Amphithéâtre"@fr ;
+    skos:altLabel "amphitheatre"@en , "auditorium"@en ;
+    skos:hiddenLabel "Amphi" ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Kitchen
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Kitchen" ;
+    skos:prefLabel "Kitchen"@en , "Cuisine"@fr ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_SnackBar
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Snack bar" ;
+    skos:prefLabel "Snack bar"@en , "Buvette"@fr ;
+    skos:altLabel "cafeteria"@en , "café"@en ;
+    skos:hiddenLabel "Cafétéria" ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_MeetingRoom
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Meeting room" ;
+    skos:prefLabel "Meeting room"@en , "Salle de réunion"@fr ;
+    skos:altLabel "small meeting room"@en ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_StudyRoom
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Study room" ;
+    skos:prefLabel "Study room"@en , "Salle d'étude"@fr ;
+    skos:altLabel "reading room"@en , "study hall"@en ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_ConferenceRoom
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Conference room" ;
+    skos:prefLabel "Conference room"@en , "Salle de conférence"@fr ;
+    skos:altLabel "conference hall"@en ;
+    skos:hiddenLabel "Salle du conseil" ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Bathroom
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Bathroom" ;
+    skos:prefLabel "Bathroom"@en , "Sanitaires"@fr ;
+    skos:altLabel "toilets"@en , "restroom"@en , "lavatory"@en ;
+    skos:hiddenLabel "Toilettes" , "WC" ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Circulation
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Circulation" ;
+    skos:prefLabel "Circulation"@en , "Circulation"@fr ;
+    skos:altLabel "corridor"@en , "hallway"@en ;
+    skos:hiddenLabel "Couloir" ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Storage
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Storage" ;
+    skos:prefLabel "Storage"@en , "Stockage"@fr ;
+    skos:altLabel "store room"@en , "cupboard"@en ;
+    skos:hiddenLabel "Placard" , "Rangement" ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_ExaminationRoom
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Examination room" ;
+    skos:prefLabel "Examination room"@en , "Salle d'examen"@fr ;
+    skos:altLabel "exam hall"@en ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Stairwell
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Stairwell" ;
+    skos:prefLabel "Stairwell"@en , "Cage d'escalier"@fr ;
+    skos:altLabel "stair core"@en , "staircase enclosure"@en ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_LiftShaft
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Lift shaft" ;
+    skos:prefLabel "Lift shaft"@en , "Gaine d'ascenseur"@fr ;
+    skos:altLabel "elevator shaft"@en ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_ServiceShaft
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Service shaft" ;
+    skos:prefLabel "Service shaft"@en , "Gaine technique"@fr ;
+    skos:altLabel "duct shaft"@en , "technical shaft"@en ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Workshop
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Workshop" ;
+    skos:prefLabel "Workshop"@en , "Atelier"@fr ;
+    cdom:appliesToIfcClass "IfcSpace" .
+
+cdom:SpecialUse_Technical
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Technical" ;
+    skos:prefLabel "Technical"@en , "Local technique"@fr ;
+    skos:altLabel "technical room"@en , "plant room"@en , "mechanical room"@en ;
+    skos:hiddenLabel "Technique" ;
+    cdom:appliesToIfcClass "IfcBuilding" , "IfcSpace" .
+
+cdom:SpecialUse_Library
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Library" ;
+    skos:prefLabel "Library"@en , "Bibliothèque"@fr ;
+    skos:altLabel "media library"@en ;
+    skos:hiddenLabel "Médiathèque" ;
+    cdom:appliesToIfcClass "IfcBuilding" , "IfcSpace" .
+
+cdom:SpecialUse_Restaurant
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Restaurant" ;
+    skos:prefLabel "Restaurant"@en , "Restaurant"@fr ;
+    skos:altLabel "canteen"@en , "dining hall"@en ;
+    skos:hiddenLabel "Cantine" ;
+    cdom:appliesToIfcClass "IfcBuilding" , "IfcSpace" .
+
+cdom:SpecialUse_Education
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Education" ;
+    skos:prefLabel "Education"@en , "Pédagogique"@fr ;
+    skos:altLabel "teaching building"@en , "academic building"@en ;
+    skos:hiddenLabel "Enseignement" ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:SpecialUse_Dormitory
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Dormitory" ;
+    skos:prefLabel "Dormitory"@en , "Résidence"@fr ;
+    skos:altLabel "student residence"@en , "hall of residence"@en , "dorm"@en ;
+    skos:hiddenLabel "Internat" ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:SpecialUse_Housing
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Housing" ;
+    skos:prefLabel "Housing"@en , "Logement"@fr ;
+    skos:altLabel "dwelling"@en , "apartment"@en , "staff housing"@en ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:SpecialUse_Service
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Service" ;
+    skos:prefLabel "Service"@en , "Service"@fr ;
+    skos:altLabel "services building"@en ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:SpecialUse_Administrative
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Administrative" ;
+    skos:prefLabel "Administrative"@en , "Administratif"@fr ;
+    skos:altLabel "administration building"@en ;
+    skos:hiddenLabel "Administration" ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:SpecialUse_Infrastructure
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Infrastructure" ;
+    skos:prefLabel "Infrastructure"@en , "Infrastructure"@fr ;
+    skos:altLabel "utilities building"@en ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:SpecialUse_Conference
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Conference" ;
+    skos:prefLabel "Conference"@en , "Conférence"@fr ;
+    skos:altLabel "conference centre"@en ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:SpecialUse_Worship
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Worship" ;
+    skos:prefLabel "Worship"@en , "Culte"@fr ;
+    skos:altLabel "mosque"@en , "prayer room"@en ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:SpecialUse_Healthcare
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Healthcare" ;
+    skos:prefLabel "Healthcare"@en , "Santé"@fr ;
+    skos:altLabel "infirmary"@en , "medical centre"@en ;
+    skos:hiddenLabel "Infirmerie" ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:SpecialUse_Research
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Research" ;
+    skos:prefLabel "Research"@en , "Recherche"@fr ;
+    skos:altLabel "research building"@en ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:SpecialUse_Sports
+    a skos:Concept ;
+    skos:inScheme cdom:SpecialUseValues ;
+    skos:topConceptOf cdom:SpecialUseValues ;
+    skos:notation "Sports" ;
+    skos:prefLabel "Sports"@en , "Sport"@fr ;
+    skos:altLabel "gym"@en , "gymnasium"@en , "sports hall"@en ;
+    skos:hiddenLabel "Gymnase" ;
+    cdom:appliesToIfcClass "IfcBuilding" .
+
+cdom:ResidentGenderValues
+    a skos:ConceptScheme ;
+    skos:prefLabel "Resident genders"@en , "Genres des résidents"@fr ;
+    dct:subject cdom:ResidentGender ;
+    skos:hasTopConcept cdom:ResidentGender_Male , cdom:ResidentGender_Female .
+
+cdom:ResidentGender_Male
+    a skos:Concept ;
+    skos:inScheme cdom:ResidentGenderValues ;
+    skos:topConceptOf cdom:ResidentGenderValues ;
+    skos:notation "Male" ;
+    skos:prefLabel "Male"@en , "Garçons"@fr ;
+    skos:altLabel "boys"@en , "men"@en ;
+    skos:hiddenLabel "Garcons" , "Hommes" .
+
+cdom:ResidentGender_Female
+    a skos:Concept ;
+    skos:inScheme cdom:ResidentGenderValues ;
+    skos:topConceptOf cdom:ResidentGenderValues ;
+    skos:notation "Female" ;
+    skos:prefLabel "Female"@en , "Filles"@fr ;
+    skos:altLabel "girls"@en , "women"@en ;
+    skos:hiddenLabel "Femmes" .
+
+cdom:RoofTypeValues
+    a skos:ConceptScheme ;
+    skos:prefLabel "Roof types"@en , "Types de toiture"@fr ;
+    dct:subject cdom:RoofType ;
+    skos:hasTopConcept cdom:RoofType_FlatTerraceRoof , cdom:RoofType_PitchedRoof .
+
+cdom:RoofType_FlatTerraceRoof
+    a skos:Concept ;
+    skos:inScheme cdom:RoofTypeValues ;
+    skos:topConceptOf cdom:RoofTypeValues ;
+    skos:notation "Flat terrace roof" ;
+    skos:prefLabel "Flat terrace roof"@en , "Toiture terrasse"@fr ;
+    skos:altLabel "flat roof"@en , "roof terrace"@en ;
+    skos:hiddenLabel "FLAT_ROOF" .
+
+cdom:RoofType_PitchedRoof
+    a skos:Concept ;
+    skos:inScheme cdom:RoofTypeValues ;
+    skos:topConceptOf cdom:RoofTypeValues ;
+    skos:notation "Pitched roof" ;
+    skos:prefLabel "Pitched roof"@en , "Toiture inclinée"@fr ;
+    skos:altLabel "sloped roof"@en , "gable roof"@en ;
+    skos:hiddenLabel "GABLE_ROOF" , "HIP_ROOF" , "SHED_ROOF" .
+
+cdom:OperationalStatusValues
+    a skos:ConceptScheme ;
+    skos:prefLabel "Operational statuses"@en , "États d'exploitation"@fr ;
+    dct:subject cdom:OperationalStatus ;
+    skos:hasTopConcept cdom:OperationalStatus_InOperation , cdom:OperationalStatus_UnderConstruction , cdom:OperationalStatus_OutOfService .
+
+cdom:OperationalStatus_InOperation
+    a skos:Concept ;
+    skos:inScheme cdom:OperationalStatusValues ;
+    skos:topConceptOf cdom:OperationalStatusValues ;
+    skos:notation "In operation" ;
+    skos:prefLabel "In operation"@en , "En exploitation"@fr ;
+    skos:altLabel "operational"@en , "running"@en .
+
+cdom:OperationalStatus_UnderConstruction
+    a skos:Concept ;
+    skos:inScheme cdom:OperationalStatusValues ;
+    skos:topConceptOf cdom:OperationalStatusValues ;
+    skos:notation "Under construction" ;
+    skos:prefLabel "Under construction"@en , "En construction"@fr ;
+    skos:altLabel "being built"@en , "construction site"@en .
+
+cdom:OperationalStatus_OutOfService
+    a skos:Concept ;
+    skos:inScheme cdom:OperationalStatusValues ;
+    skos:topConceptOf cdom:OperationalStatusValues ;
+    skos:notation "Out of service" ;
+    skos:prefLabel "Out of service"@en , "Hors exploitation"@fr ;
+    skos:altLabel "not in use"@en , "disused"@en , "decommissioned"@en .
+
+cdom:LampTypeValues
+    a skos:ConceptScheme ;
+    skos:prefLabel "Lamp types"@en , "Types de lampe"@fr ;
+    dct:subject cdom:LampType ;
+    skos:hasTopConcept cdom:LampType_LED , cdom:LampType_HighPressureSodium , cdom:LampType_MetalHalide , cdom:LampType_MercuryVapour , cdom:LampType_CompactFluorescent , cdom:LampType_Fluorescent , cdom:LampType_Halogen .
+
+cdom:LampType_LED
+    a skos:Concept ;
+    skos:inScheme cdom:LampTypeValues ;
+    skos:topConceptOf cdom:LampTypeValues ;
+    skos:notation "LED" ;
+    skos:prefLabel "LED"@en , "LED"@fr ;
+    skos:altLabel "light emitting diode"@en ;
+    skos:hiddenLabel "Led" , "DEL" ;
+    cdom:appliesToCampusClass cdom:LightingEquipment .
+
+cdom:LampType_HighPressureSodium
+    a skos:Concept ;
+    skos:inScheme cdom:LampTypeValues ;
+    skos:topConceptOf cdom:LampTypeValues ;
+    skos:notation "High-pressure sodium" ;
+    skos:prefLabel "High-pressure sodium"@en , "Sodium haute pression"@fr ;
+    skos:altLabel "sodium lamp"@en , "orange light"@en ;
+    skos:hiddenLabel "SHP" , "Sodium HP" , "Sodium" , "NAHP" , "HPS" ;
+    cdom:appliesToCampusClass cdom:LightingEquipment .
+
+cdom:LampType_MetalHalide
+    a skos:Concept ;
+    skos:inScheme cdom:LampTypeValues ;
+    skos:topConceptOf cdom:LampTypeValues ;
+    skos:notation "Metal halide" ;
+    skos:prefLabel "Metal halide"@en , "Iodures métalliques"@fr ;
+    skos:altLabel "metal halide lamp"@en ;
+    skos:hiddenLabel "IM" , "Iodure" , "MH" , "CMH" ;
+    cdom:appliesToCampusClass cdom:LightingEquipment .
+
+cdom:LampType_MercuryVapour
+    a skos:Concept ;
+    skos:inScheme cdom:LampTypeValues ;
+    skos:topConceptOf cdom:LampTypeValues ;
+    skos:notation "Mercury vapour" ;
+    skos:prefLabel "Mercury vapour"@en , "Vapeur de mercure"@fr ;
+    skos:altLabel "mercury lamp"@en ;
+    skos:hiddenLabel "Ballon fluo" , "BF" , "HPL" , "Mercure" ;
+    cdom:appliesToCampusClass cdom:LightingEquipment .
+
+cdom:LampType_CompactFluorescent
+    a skos:Concept ;
+    skos:inScheme cdom:LampTypeValues ;
+    skos:topConceptOf cdom:LampTypeValues ;
+    skos:notation "Compact fluorescent" ;
+    skos:prefLabel "Compact fluorescent"@en , "Fluocompacte"@fr ;
+    skos:altLabel "energy-saving bulb"@en ;
+    skos:hiddenLabel "Fluo compacte" , "FC" , "CFL" ;
+    cdom:appliesToCampusClass cdom:LightingEquipment .
+
+cdom:LampType_Fluorescent
+    a skos:Concept ;
+    skos:inScheme cdom:LampTypeValues ;
+    skos:topConceptOf cdom:LampTypeValues ;
+    skos:notation "Fluorescent tube" ;
+    skos:prefLabel "Fluorescent tube"@en , "Tube fluorescent"@fr ;
+    skos:altLabel "neon tube"@en ;
+    skos:hiddenLabel "Fluo" , "Tube fluo" , "T5" , "T8" ;
+    cdom:appliesToCampusClass cdom:LightingEquipment .
+
+cdom:LampType_Halogen
+    a skos:Concept ;
+    skos:inScheme cdom:LampTypeValues ;
+    skos:topConceptOf cdom:LampTypeValues ;
+    skos:notation "Halogen" ;
+    skos:prefLabel "Halogen"@en , "Halogène"@fr ;
+    skos:altLabel "halogen lamp"@en ;
+    cdom:appliesToCampusClass cdom:LightingEquipment .
+
+cdom:AccessModeValues
+    a skos:ConceptScheme ;
+    skos:prefLabel "Access modes"@en , "Modes d'accès"@fr ;
+    dct:subject cdom:AccessMode ;
+    skos:hasTopConcept cdom:AccessMode_Badge , cdom:AccessMode_PlateRecognition , cdom:AccessMode_Ticket , cdom:AccessMode_RemoteControl , cdom:AccessMode_Intercom , cdom:AccessMode_Guard .
+
+cdom:AccessMode_Badge
+    a skos:Concept ;
+    skos:inScheme cdom:AccessModeValues ;
+    skos:topConceptOf cdom:AccessModeValues ;
+    skos:notation "Badge" ;
+    skos:prefLabel "Badge"@en , "Badge"@fr ;
+    skos:altLabel "access card"@en , "RFID card"@en , "key card"@en ;
+    skos:hiddenLabel "Badge RFID" , "Carte" ;
+    cdom:appliesToCampusClass cdom:AccessControlEquipment .
+
+cdom:AccessMode_PlateRecognition
+    a skos:Concept ;
+    skos:inScheme cdom:AccessModeValues ;
+    skos:topConceptOf cdom:AccessModeValues ;
+    skos:notation "Plate recognition" ;
+    skos:prefLabel "Plate recognition"@en , "Lecture de plaque"@fr ;
+    skos:altLabel "ANPR camera"@en , "number plate reading"@en , "licence plate recognition"@en ;
+    skos:hiddenLabel "LAPI" , "ANPR" , "Lecture plaque" ;
+    cdom:appliesToCampusClass cdom:AccessControlEquipment .
+
+cdom:AccessMode_Ticket
+    a skos:Concept ;
+    skos:inScheme cdom:AccessModeValues ;
+    skos:topConceptOf cdom:AccessModeValues ;
+    skos:notation "Ticket" ;
+    skos:prefLabel "Ticket"@en , "Ticket"@fr ;
+    skos:altLabel "parking ticket"@en ;
+    skos:hiddenLabel "Borne ticket" ;
+    cdom:appliesToCampusClass cdom:AccessControlEquipment .
+
+cdom:AccessMode_RemoteControl
+    a skos:Concept ;
+    skos:inScheme cdom:AccessModeValues ;
+    skos:topConceptOf cdom:AccessModeValues ;
+    skos:notation "Remote control" ;
+    skos:prefLabel "Remote control"@en , "Télécommande"@fr ;
+    skos:altLabel "remote"@en , "clicker"@en ;
+    skos:hiddenLabel "Bip" ;
+    cdom:appliesToCampusClass cdom:AccessControlEquipment .
+
+cdom:AccessMode_Intercom
+    a skos:Concept ;
+    skos:inScheme cdom:AccessModeValues ;
+    skos:topConceptOf cdom:AccessModeValues ;
+    skos:notation "Intercom" ;
+    skos:prefLabel "Intercom"@en , "Interphone"@fr ;
+    skos:altLabel "call button"@en , "video intercom"@en ;
+    skos:hiddenLabel "Visiophone" ;
+    cdom:appliesToCampusClass cdom:AccessControlEquipment .
+
+cdom:AccessMode_Guard
+    a skos:Concept ;
+    skos:inScheme cdom:AccessModeValues ;
+    skos:topConceptOf cdom:AccessModeValues ;
+    skos:notation "Guard" ;
+    skos:prefLabel "Guard"@en , "Gardien"@fr ;
+    skos:altLabel "security guard"@en , "opened by the guard"@en ;
+    skos:hiddenLabel "Poste de garde" , "Manuel" ;
+    cdom:appliesToCampusClass cdom:AccessControlEquipment .
+
+cdom:FurnitureKindValues
+    a skos:ConceptScheme ;
+    skos:prefLabel "Furniture kinds"@en , "Types de mobilier"@fr ;
+    dct:subject cdom:FurnitureKind ;
+    skos:hasTopConcept cdom:FurnitureKind_Seating , cdom:FurnitureKind_Table , cdom:FurnitureKind_Desk , cdom:FurnitureKind_StorageFurniture , cdom:FurnitureKind_Bed , cdom:FurnitureKind_WallBoard , cdom:FurnitureKind_Worktop .
+
+cdom:FurnitureKind_Seating
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:topConceptOf cdom:FurnitureKindValues ;
+    skos:narrower cdom:FurnitureKind_Chair , cdom:FurnitureKind_SeatingRow ;
+    skos:notation "Seating" ;
+    skos:prefLabel "Seating"@en , "Sièges"@fr ;
+    skos:altLabel "seating furniture"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_Table
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:topConceptOf cdom:FurnitureKindValues ;
+    skos:narrower cdom:FurnitureKind_StudentTable , cdom:FurnitureKind_LectureHallDesk , cdom:FurnitureKind_RestaurantTable , cdom:FurnitureKind_MeetingTable , cdom:FurnitureKind_LaboratoryBench ;
+    skos:notation "Table" ;
+    skos:prefLabel "Table"@en , "Table"@fr ;
+    skos:altLabel "tables"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_Desk
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:topConceptOf cdom:FurnitureKindValues ;
+    skos:narrower cdom:FurnitureKind_OfficeDesk , cdom:FurnitureKind_TeacherDesk , cdom:FurnitureKind_ComputerWorkstation , cdom:FurnitureKind_ReceptionDesk ;
+    skos:notation "Desk" ;
+    skos:prefLabel "Desk"@en , "Bureau (meuble)"@fr ;
+    skos:altLabel "desks"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_StorageFurniture
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:topConceptOf cdom:FurnitureKindValues ;
+    skos:narrower cdom:FurnitureKind_Wardrobe ;
+    skos:notation "Storage furniture" ;
+    skos:prefLabel "Storage furniture"@en , "Meuble de rangement"@fr ;
+    skos:altLabel "cabinet"@en , "shelving"@en , "shelves"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_Bed
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:topConceptOf cdom:FurnitureKindValues ;
+    skos:notation "Bed" ;
+    skos:prefLabel "Bed"@en , "Lit"@fr ;
+    skos:altLabel "beds"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_WallBoard
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:topConceptOf cdom:FurnitureKindValues ;
+    skos:notation "Wall board" ;
+    skos:prefLabel "Wall board"@en , "Tableau mural"@fr ;
+    skos:altLabel "whiteboard"@en , "blackboard"@en , "chalkboard"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_Worktop
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:topConceptOf cdom:FurnitureKindValues ;
+    skos:notation "Worktop" ;
+    skos:prefLabel "Worktop"@en , "Plan de travail"@fr ;
+    skos:altLabel "work surface"@en , "countertop"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_Chair
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Seating ;
+    skos:notation "Chair" ;
+    skos:prefLabel "Chair"@en , "Chaise"@fr ;
+    skos:altLabel "chairs"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_SeatingRow
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Seating ;
+    skos:notation "Seating row" ;
+    skos:prefLabel "Seating row"@en , "Rangée de sièges"@fr ;
+    skos:altLabel "row of seats"@en , "auditorium seating"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_StudentTable
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Table ;
+    skos:notation "Student table" ;
+    skos:prefLabel "Student table"@en , "Table d'étudiant"@fr ;
+    skos:altLabel "student desk"@en , "study table"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_LectureHallDesk
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Table ;
+    skos:notation "Lecture hall desk" ;
+    skos:prefLabel "Lecture hall desk"@en , "Pupitre d'amphithéâtre"@fr ;
+    skos:altLabel "amphitheatre desk"@en , "auditorium desk"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_RestaurantTable
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Table ;
+    skos:notation "Restaurant table" ;
+    skos:prefLabel "Restaurant table"@en , "Table de restaurant"@fr ;
+    skos:altLabel "dining table"@en , "canteen table"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_MeetingTable
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Table ;
+    skos:notation "Meeting table" ;
+    skos:prefLabel "Meeting table"@en , "Table de réunion"@fr ;
+    skos:altLabel "conference table"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_LaboratoryBench
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Table ;
+    skos:notation "Laboratory bench" ;
+    skos:prefLabel "Laboratory bench"@en , "Paillasse de laboratoire"@fr ;
+    skos:altLabel "lab bench"@en , "lab counter"@en , "paillasse"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_OfficeDesk
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Desk ;
+    skos:notation "Office desk" ;
+    skos:prefLabel "Office desk"@en , "Bureau individuel"@fr ;
+    skos:altLabel "writing desk"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_TeacherDesk
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Desk ;
+    skos:notation "Teacher desk" ;
+    skos:prefLabel "Teacher desk"@en , "Bureau enseignant"@fr ;
+    skos:altLabel "teacher's desk"@en , "instructor desk"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_ComputerWorkstation
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Desk ;
+    skos:notation "Computer workstation" ;
+    skos:prefLabel "Computer workstation"@en , "Poste informatique"@fr ;
+    skos:altLabel "computer desk"@en , "computer station"@en , "workstation"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_ReceptionDesk
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_Desk ;
+    skos:notation "Reception desk" ;
+    skos:prefLabel "Reception desk"@en , "Banque d'accueil"@fr ;
+    skos:altLabel "reception counter"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+
+cdom:FurnitureKind_Wardrobe
+    a skos:Concept ;
+    skos:inScheme cdom:FurnitureKindValues ;
+    skos:broader cdom:FurnitureKind_StorageFurniture ;
+    skos:notation "Wardrobe" ;
+    skos:prefLabel "Wardrobe"@en , "Armoire"@fr ;
+    skos:altLabel "closet"@en , "clothes cabinet"@en ;
+    cdom:appliesToIfcClass "IfcFurniture" .
+

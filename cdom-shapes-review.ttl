@@ -1,0 +1,705 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix opm: <https://w3id.org/opm#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cdom: <https://digital_twin.org/campusDomain#> .
+
+# Generated from property_catalogue.yaml by build_catalogue.py — do not edit.
+# Review checks (sh:Warning): run as a report, do NOT load in the SHACL shapes graph.
+
+cdom:RetiredHasManufacturerPropertyShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf cdom:HasManufacturerProperty ;
+    sh:severity sh:Warning ;
+    sh:property [
+        sh:path cdom:HasManufacturerProperty ;
+        sh:maxCount 0 ;
+        sh:message "cdom:HasManufacturerProperty was removed in 0.4.0: use cdom:HasTechnicalProperty."@en
+    ] .
+
+cdom:SpecialUseReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SpecialUse ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:in ( "Bedroom" "Office" "Classroom" "Laboratory" "Reception" "Utility room" "Lecture hall" "Kitchen" "Snack bar" "Meeting room" "Study room" "Conference room" "Bathroom" "Circulation" "Storage" "Examination room" "Stairwell" "Lift shaft" "Service shaft" "Workshop" "Technical" "Library" "Restaurant" "Education" "Dormitory" "Housing" "Service" "Administrative" "Infrastructure" "Conference" "Worship" "Healthcare" "Research" "Sports" ) ;
+        sh:message "The value of a cdom:SpecialUse is not in cdom:SpecialUseValues (add it to the vocabulary or fix the source)."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:ResidentGenderReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ResidentGender ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:in ( "Male" "Female" ) ;
+        sh:message "The value of a cdom:ResidentGender is not in cdom:ResidentGenderValues (add it to the vocabulary or fix the source)."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:FurnitureKindReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FurnitureKind ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:in ( "Seating" "Table" "Desk" "Storage furniture" "Bed" "Wall board" "Worktop" "Chair" "Seating row" "Student table" "Lecture hall desk" "Restaurant table" "Meeting table" "Laboratory bench" "Office desk" "Teacher desk" "Computer workstation" "Reception desk" "Wardrobe" ) ;
+        sh:message "The value of a cdom:FurnitureKind is not in cdom:FurnitureKindValues (add it to the vocabulary or fix the source)."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:RoofTypeReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RoofType ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:in ( "Flat terrace roof" "Pitched roof" ) ;
+        sh:message "The value of a cdom:RoofType is not in cdom:RoofTypeValues (add it to the vocabulary or fix the source)."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:NetFloorAreaReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NetFloorArea ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:NetFloorArea is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M2 ) ;
+        sh:message "A cdom:NetFloorArea is expressed in unit:M2; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:GrossFloorAreaReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:GrossFloorArea ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:GrossFloorArea is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M2 ) ;
+        sh:message "A cdom:GrossFloorArea is expressed in unit:M2; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:ProjectedAreaReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ProjectedArea ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:ProjectedArea is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M2 ) ;
+        sh:message "A cdom:ProjectedArea is expressed in unit:M2; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:OutlineAreaReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:OutlineArea ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:OutlineArea is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M2 ) ;
+        sh:message "A cdom:OutlineArea is expressed in unit:M2; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:OutlinePerimeterReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:OutlinePerimeter ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:OutlinePerimeter is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M ) ;
+        sh:message "A cdom:OutlinePerimeter is expressed in unit:M; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:HeightReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:Height ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:Height is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M ) ;
+        sh:message "A cdom:Height is expressed in unit:M; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:ParapetHeightReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ParapetHeight ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:ParapetHeight is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M ) ;
+        sh:message "A cdom:ParapetHeight is expressed in unit:M; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:ClearHeightReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ClearHeight ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:ClearHeight is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M ) ;
+        sh:message "A cdom:ClearHeight is expressed in unit:M; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:ClearWidthReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ClearWidth ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:ClearWidth is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M ) ;
+        sh:message "A cdom:ClearWidth is expressed in unit:M; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:ClearDepthReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ClearDepth ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:ClearDepth is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M ) ;
+        sh:message "A cdom:ClearDepth is expressed in unit:M; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:PitchAngleReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:PitchAngle ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 90 ;
+        sh:message "The value of a cdom:PitchAngle is between 0 and 90."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:DEG ) ;
+        sh:message "A cdom:PitchAngle is expressed in unit:DEG; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:RiserHeightReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RiserHeight ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:RiserHeight is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M ) ;
+        sh:message "A cdom:RiserHeight is expressed in unit:M; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:TreadLengthReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:TreadLength ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:TreadLength is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M ) ;
+        sh:message "A cdom:TreadLength is expressed in unit:M; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:NumberOfRisersReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NumberOfRisers ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:NumberOfRisers is at least 0."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:NumberOfTreadsReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NumberOfTreads ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:NumberOfTreads is at least 0."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:NumberOfStoreysReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NumberOfStoreys ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:NumberOfStoreys is at least 0."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:PersonCapacityReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:PersonCapacity ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:PersonCapacity is at least 0."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:LoadCapacityReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:LoadCapacity ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:LoadCapacity is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:KiloGM ) ;
+        sh:message "A cdom:LoadCapacity is expressed in unit:KiloGM; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:OccupantCountReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:OccupantCount ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:OccupantCount is at least 0."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:AreaPerOccupantReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:AreaPerOccupant ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:AreaPerOccupant is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M2 ) ;
+        sh:message "A cdom:AreaPerOccupant is expressed in unit:M2; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:FireResistanceRatingReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FireResistanceRating ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:pattern "^(R?E?I?W?M?)\\s*([0-9]+)$" ;
+        sh:message "The value of a cdom:FireResistanceRating does not have the expected format (e.g. EI30, REI 60)."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:FireResistanceDurationReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:FireResistanceDuration ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:FireResistanceDuration is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:MIN ) ;
+        sh:message "A cdom:FireResistanceDuration is expressed in unit:MIN; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:RequiredHeadroomReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RequiredHeadroom ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:RequiredHeadroom is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M ) ;
+        sh:message "A cdom:RequiredHeadroom is expressed in unit:M; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:ThermalTransmittanceReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ThermalTransmittance ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:ThermalTransmittance is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:W-PER-M2-K ) ;
+        sh:message "A cdom:ThermalTransmittance is expressed in unit:W-PER-M2-K; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:GlazingAreaFractionReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:GlazingAreaFraction ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1 ;
+        sh:message "The value of a cdom:GlazingAreaFraction is between 0 and 1."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:UNITLESS ) ;
+        sh:message "A cdom:GlazingAreaFraction is expressed in unit:UNITLESS; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:CoolingSetpointReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:CoolingSetpoint ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 10 ;
+        sh:maxInclusive 35 ;
+        sh:message "The value of a cdom:CoolingSetpoint is between 10 and 35."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:DEG_C ) ;
+        sh:message "A cdom:CoolingSetpoint is expressed in unit:DEG_C; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:AirChangeRateReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:AirChangeRate ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 20 ;
+        sh:message "The value of a cdom:AirChangeRate is between 0 and 20."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:PER-HR ) ;
+        sh:message "A cdom:AirChangeRate is expressed in unit:PER-HR; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:InternalGainDensityReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:InternalGainDensity ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 200 ;
+        sh:message "The value of a cdom:InternalGainDensity is between 0 and 200."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:W-PER-M2 ) ;
+        sh:message "A cdom:InternalGainDensity is expressed in unit:W-PER-M2; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:SolarHeatGainCoefficientReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SolarHeatGainCoefficient ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1 ;
+        sh:message "The value of a cdom:SolarHeatGainCoefficient is between 0 and 1."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:UNITLESS ) ;
+        sh:message "A cdom:SolarHeatGainCoefficient is expressed in unit:UNITLESS; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:CoolingCapacityReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:CoolingCapacity ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:CoolingCapacity is at least 0."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:KiloW ) ;
+        sh:message "A cdom:CoolingCapacity is expressed in unit:KiloW; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:EnergyEfficiencyRatioReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:EnergyEfficiencyRatio ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 15 ;
+        sh:message "The value of a cdom:EnergyEfficiencyRatio is between 0 and 15."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:UNITLESS ) ;
+        sh:message "A cdom:EnergyEfficiencyRatio is expressed in unit:UNITLESS; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:ArealHeatCapacityReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ArealHeatCapacity ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 500 ;
+        sh:message "The value of a cdom:ArealHeatCapacity is between 0 and 500."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:KiloJ-PER-M2-K ) ;
+        sh:message "A cdom:ArealHeatCapacity is expressed in unit:KiloJ-PER-M2-K; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:SolarAbsorptanceReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:SolarAbsorptance ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1 ;
+        sh:message "The value of a cdom:SolarAbsorptance is between 0 and 1."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:UNITLESS ) ;
+        sh:message "A cdom:SolarAbsorptance is expressed in unit:UNITLESS; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:ShadingFactorReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:ShadingFactor ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1 ;
+        sh:message "The value of a cdom:ShadingFactor is between 0 and 1."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:UNITLESS ) ;
+        sh:message "A cdom:ShadingFactor is expressed in unit:UNITLESS; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:NominalAirFlowReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NominalAirFlow ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 100000 ;
+        sh:message "The value of a cdom:NominalAirFlow is between 0 and 100000."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:M3-PER-HR ) ;
+        sh:message "A cdom:NominalAirFlow is expressed in unit:M3-PER-HR; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:NormalLoadFactorReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:NormalLoadFactor ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1.5 ;
+        sh:message "The value of a cdom:NormalLoadFactor is between 0 and 1.5."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:UNITLESS ) ;
+        sh:message "A cdom:NormalLoadFactor is expressed in unit:UNITLESS; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:HeatReleaseFractionReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:HeatReleaseFraction ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1 ;
+        sh:message "The value of a cdom:HeatReleaseFraction is between 0 and 1."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:UNITLESS ) ;
+        sh:message "A cdom:HeatReleaseFraction is expressed in unit:UNITLESS; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:TemperatureUncertaintyReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:TemperatureUncertainty ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 10 ;
+        sh:message "The value of a cdom:TemperatureUncertainty is between 0 and 10."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:K ) ;
+        sh:message "A cdom:TemperatureUncertainty is expressed in unit:K; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:RelativeUncertaintyReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:RelativeUncertainty ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1 ;
+        sh:message "The value of a cdom:RelativeUncertainty is between 0 and 1."@en ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path ( opm:hasPropertyState qudt:unit ) ;
+        sh:in ( unit:UNITLESS ) ;
+        sh:message "A cdom:RelativeUncertainty is expressed in unit:UNITLESS; the source unit could not be converted."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:LevelsServedReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:LevelsServed ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:minInclusive 0 ;
+        sh:message "The value of a cdom:LevelsServed is at least 0."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:OperationalStatusReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:OperationalStatus ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:in ( "In operation" "Under construction" "Out of service" ) ;
+        sh:message "The value of a cdom:OperationalStatus is not in cdom:OperationalStatusValues (add it to the vocabulary or fix the source)."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:LampTypeReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:LampType ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:in ( "LED" "High-pressure sodium" "Metal halide" "Mercury vapour" "Compact fluorescent" "Fluorescent tube" "Halogen" ) ;
+        sh:message "The value of a cdom:LampType is not in cdom:LampTypeValues (add it to the vocabulary or fix the source)."@en ;
+        sh:severity sh:Warning
+    ] .
+
+cdom:AccessModeReviewShape
+    a sh:NodeShape ;
+    sh:targetClass cdom:AccessMode ;
+    sh:property [
+        sh:path ( opm:hasPropertyState schema:value ) ;
+        sh:in ( "Badge" "Plate recognition" "Ticket" "Remote control" "Intercom" "Guard" ) ;
+        sh:message "The value of a cdom:AccessMode is not in cdom:AccessModeValues (add it to the vocabulary or fix the source)."@en ;
+        sh:severity sh:Warning
+    ] .
+

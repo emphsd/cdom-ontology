@@ -1,0 +1,165 @@
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix unit:   <http://qudt.org/vocab/unit/> .
+@prefix qk:     <http://qudt.org/vocab/quantitykind/> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix prof:   <https://digital_twin.org/campusDomain/profiles#> .
+
+# =============================================================================
+# cdom operating profiles: reusable limits for machine data points (cdom 0.3.0) and, since
+# cdom 0.5.1, comfort limits of spaces
+#
+# Reference data: load it into the data repository (the shapes check that the profiles a
+# machine follows exist there). A machine follows profiles through
+# cdom:HasOperatingProfileProperty; its data points inherit the limits for their quantity
+# kind and statistic unless they override them with a cdom:OperatingRangeState.
+#
+# Warning / alarm mapping:
+#   - ISO 20816-3 zones: warning = zone B/C boundary (unrestricted long-term operation no
+#     longer advised), alarm = zone C/D boundary (vibration may cause damage).
+#   - IEC 60034-1 thermal classes: alarm = the class limit; warning 15 K below it. The class
+#     limit is the insulation's maximum; the warning margin is a site choice.
+#   - ASHRAE TC 9.9: warning outside the recommended envelope, alarm outside the allowable
+#     envelope of class A1.
+#   - EN 16798-1 (comfort of spaces, cdom 0.5.1): warning outside the category's range,
+#     alarm outside the next category's. The range runs from the heating season's lower
+#     bound to the cooling season's upper bound (operative temperature, offices and similar
+#     sedentary spaces), so one profile holds all year.
+# Check these values against the edition of the standard your site uses, and prefer
+# manufacturer values when they exist (as an override on the data point).
+# =============================================================================
+
+# --- ISO 20816-3: vibration velocity, RMS, machines 15 kW – 50 MW ----------------------
+
+prof:ISO20816_3_G1_rigid
+    a cdom:OperatingProfile ;
+    rdfs:label "ISO 20816-3 — groupe 1, fondation rigide"@fr , "ISO 20816-3 — group 1, rigid foundation"@en ;
+    rdfs:comment "Large machines (300 kW – 50 MW) on a rigid foundation."@en ;
+    cdom:appliesToClass cdom:RotatingMachine ;
+    cdom:basedOnStandard "ISO 20816-3, group 1, rigid foundation (zone boundaries A/B 2.3, B/C 4.5, C/D 7.1 mm/s)" ;
+    cdom:hasLimit prof:ISO20816_3_G1_rigid_v .
+prof:ISO20816_3_G1_rigid_v
+    a cdom:OperatingLimit ;
+    cdom:forQuantityKind qk:Velocity ; cdom:forAggregation "RMS" ; cdom:limitUnit unit:MilliM-PER-SEC ;
+    cdom:warningAbove 4.5 ; cdom:alarmAbove 7.1 .
+
+prof:ISO20816_3_G1_flexible
+    a cdom:OperatingProfile ;
+    rdfs:label "ISO 20816-3 — groupe 1, fondation souple"@fr , "ISO 20816-3 — group 1, flexible foundation"@en ;
+    rdfs:comment "Large machines (300 kW – 50 MW) on a flexible foundation."@en ;
+    cdom:appliesToClass cdom:RotatingMachine ;
+    cdom:basedOnStandard "ISO 20816-3, group 1, flexible foundation (zone boundaries A/B 3.5, B/C 7.1, C/D 11.0 mm/s)" ;
+    cdom:hasLimit prof:ISO20816_3_G1_flexible_v .
+prof:ISO20816_3_G1_flexible_v
+    a cdom:OperatingLimit ;
+    cdom:forQuantityKind qk:Velocity ; cdom:forAggregation "RMS" ; cdom:limitUnit unit:MilliM-PER-SEC ;
+    cdom:warningAbove 7.1 ; cdom:alarmAbove 11.0 .
+
+prof:ISO20816_3_G2_rigid
+    a cdom:OperatingProfile ;
+    rdfs:label "ISO 20816-3 — groupe 2, fondation rigide"@fr , "ISO 20816-3 — group 2, rigid foundation"@en ;
+    rdfs:comment "Medium machines (15 kW – 300 kW) on a rigid foundation."@en ;
+    cdom:appliesToClass cdom:RotatingMachine ;
+    cdom:basedOnStandard "ISO 20816-3, group 2, rigid foundation (zone boundaries A/B 1.4, B/C 2.8, C/D 4.5 mm/s)" ;
+    cdom:hasLimit prof:ISO20816_3_G2_rigid_v .
+prof:ISO20816_3_G2_rigid_v
+    a cdom:OperatingLimit ;
+    cdom:forQuantityKind qk:Velocity ; cdom:forAggregation "RMS" ; cdom:limitUnit unit:MilliM-PER-SEC ;
+    cdom:warningAbove 2.8 ; cdom:alarmAbove 4.5 .
+
+prof:ISO20816_3_G2_flexible
+    a cdom:OperatingProfile ;
+    rdfs:label "ISO 20816-3 — groupe 2, fondation souple"@fr , "ISO 20816-3 — group 2, flexible foundation"@en ;
+    rdfs:comment "Medium machines (15 kW – 300 kW) on a flexible foundation."@en ;
+    cdom:appliesToClass cdom:RotatingMachine ;
+    cdom:basedOnStandard "ISO 20816-3, group 2, flexible foundation (zone boundaries A/B 2.3, B/C 4.5, C/D 7.1 mm/s)" ;
+    cdom:hasLimit prof:ISO20816_3_G2_flexible_v .
+prof:ISO20816_3_G2_flexible_v
+    a cdom:OperatingLimit ;
+    cdom:forQuantityKind qk:Velocity ; cdom:forAggregation "RMS" ; cdom:limitUnit unit:MilliM-PER-SEC ;
+    cdom:warningAbove 4.5 ; cdom:alarmAbove 7.1 .
+
+# --- IEC 60034-1: winding temperature by thermal class ---------------------------------
+# Apply them to data points that measure the winding (an embedded probe), not the housing:
+# a housing runs much cooler and needs its own (manufacturer) limits.
+
+prof:IEC60034_1_classB
+    a cdom:OperatingProfile ;
+    rdfs:label "IEC 60034-1 — classe thermique B"@fr , "IEC 60034-1 — thermal class B"@en ;
+    cdom:appliesToClass cdom:RotatingMachine ;
+    cdom:basedOnStandard "IEC 60034-1, thermal class B (130 °C); warning 15 K below (site choice)" ;
+    cdom:hasLimit prof:IEC60034_1_classB_t .
+prof:IEC60034_1_classB_t
+    a cdom:OperatingLimit ;
+    cdom:forQuantityKind qk:Temperature ; cdom:limitUnit unit:DEG_C ;
+    cdom:warningAbove 115 ; cdom:alarmAbove 130 .
+
+prof:IEC60034_1_classF
+    a cdom:OperatingProfile ;
+    rdfs:label "IEC 60034-1 — classe thermique F"@fr , "IEC 60034-1 — thermal class F"@en ;
+    cdom:appliesToClass cdom:RotatingMachine ;
+    cdom:basedOnStandard "IEC 60034-1, thermal class F (155 °C); warning 15 K below (site choice)" ;
+    cdom:hasLimit prof:IEC60034_1_classF_t .
+prof:IEC60034_1_classF_t
+    a cdom:OperatingLimit ;
+    cdom:forQuantityKind qk:Temperature ; cdom:limitUnit unit:DEG_C ;
+    cdom:warningAbove 140 ; cdom:alarmAbove 155 .
+
+prof:IEC60034_1_classH
+    a cdom:OperatingProfile ;
+    rdfs:label "IEC 60034-1 — classe thermique H"@fr , "IEC 60034-1 — thermal class H"@en ;
+    cdom:appliesToClass cdom:RotatingMachine ;
+    cdom:basedOnStandard "IEC 60034-1, thermal class H (180 °C); warning 15 K below (site choice)" ;
+    cdom:hasLimit prof:IEC60034_1_classH_t .
+prof:IEC60034_1_classH_t
+    a cdom:OperatingLimit ;
+    cdom:forQuantityKind qk:Temperature ; cdom:limitUnit unit:DEG_C ;
+    cdom:warningAbove 165 ; cdom:alarmAbove 180 .
+
+# --- ASHRAE TC 9.9: IT equipment inlet air, class A1 ------------------------------------
+
+prof:ASHRAE_TC99_A1
+    a cdom:OperatingProfile ;
+    rdfs:label "ASHRAE TC 9.9 — classe A1 (air d'entrée)"@fr , "ASHRAE TC 9.9 — class A1 (inlet air)"@en ;
+    rdfs:comment "Inlet air of IT equipment: recommended 18–27 °C, allowable 15–32 °C (class A1)."@en ;
+    cdom:appliesToClass cdom:ITEquipment ;
+    cdom:basedOnStandard "ASHRAE TC 9.9 thermal guidelines, class A1: recommended 18–27 °C, allowable 15–32 °C" ;
+    cdom:hasLimit prof:ASHRAE_TC99_A1_t .
+prof:ASHRAE_TC99_A1_t
+    a cdom:OperatingLimit ;
+    cdom:forQuantityKind qk:Temperature ; cdom:limitUnit unit:DEG_C ;
+    cdom:alarmBelow 15 ; cdom:warningBelow 18 ; cdom:warningAbove 27 ; cdom:alarmAbove 32 .
+
+# --- EN 16798-1: thermal comfort of spaces (cdom 0.5.1) --------------------------------
+# Default operative-temperature ranges for offices and spaces with similar activity
+# (~1.2 met; 1.0 clo heating season, 0.5 clo cooling season):
+#   category I    heating 21.0–23.0 °C   cooling 23.5–25.5 °C
+#   category II   heating 20.0–24.0 °C   cooling 23.0–26.0 °C
+#   category III  heating 19.0–25.0 °C   cooling 22.0–27.0 °C
+# A space follows a profile through cdom:HasOperatingProfileProperty; a probe monitoring the
+# space inherits its limits, and a simulation measures the space's temperature against them.
+
+prof:EN16798_1_office_II
+    a cdom:OperatingProfile ;
+    rdfs:label "EN 16798-1 — bureaux, catégorie II"@fr , "EN 16798-1 — offices, category II"@en ;
+    rdfs:comment "Normal expectation (new buildings and renovations): warning outside 20–26 °C (category II), alarm outside 19–27 °C (category III)."@en ;
+    cdom:appliesToClass bot:Space ;
+    cdom:basedOnStandard "EN 16798-1:2019, operative temperature, offices: category II 20–24 °C heating / 23–26 °C cooling; alarm at the category III bounds (19 °C, 27 °C)" ;
+    cdom:hasLimit prof:EN16798_1_office_II_t .
+prof:EN16798_1_office_II_t
+    a cdom:OperatingLimit ;
+    cdom:forQuantityKind qk:Temperature ; cdom:limitUnit unit:DEG_C ;
+    cdom:alarmBelow 19 ; cdom:warningBelow 20 ; cdom:warningAbove 26 ; cdom:alarmAbove 27 .
+
+prof:EN16798_1_office_I
+    a cdom:OperatingProfile ;
+    rdfs:label "EN 16798-1 — bureaux, catégorie I"@fr , "EN 16798-1 — offices, category I"@en ;
+    rdfs:comment "High expectation (sensitive occupants): warning outside 21–25.5 °C (category I), alarm outside 20–26 °C (category II)."@en ;
+    cdom:appliesToClass bot:Space ;
+    cdom:basedOnStandard "EN 16798-1:2019, operative temperature, offices: category I 21–23 °C heating / 23.5–25.5 °C cooling; alarm at the category II bounds (20 °C, 26 °C)" ;
+    cdom:hasLimit prof:EN16798_1_office_I_t .
+prof:EN16798_1_office_I_t
+    a cdom:OperatingLimit ;
+    cdom:forQuantityKind qk:Temperature ; cdom:limitUnit unit:DEG_C ;
+    cdom:alarmBelow 20 ; cdom:warningBelow 21 ; cdom:warningAbove 25.5 ; cdom:alarmAbove 26 .

@@ -1,0 +1,28 @@
+@prefix cdom: <https://digital_twin.org/campusDomain#> .
+@prefix bot:  <https://w3id.org/bot#> .
+
+# cdom 0.4.1 - where reality captures may be added. To append to cdom_forms.ttl, after the
+# other cdom:allowedIn declarations. New relation for the rules engine: cdom:capturedIn
+# (a direct link from the capture to a zone, not a cdom:HostingLocation state).
+
+cdom:Panorama360
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass bot:Space ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass bot:Storey ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass bot:Site ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass cdom:ParkingArea ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass cdom:SportsField ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass cdom:Vegetation ; cdom:mandatory true ] ;
+    cdom:allowedGeometry "location" .
+
+cdom:GaussianSplat
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:depicts ; cdom:parentClass bot:Zone ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:depicts ; cdom:parentClass bot:Element ] ;
+    cdom:allowedGeometry "footprint" , "body" .
+
+cdom:PointCloud
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:depicts ; cdom:parentClass bot:Zone ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:depicts ; cdom:parentClass bot:Element ] ;
+    cdom:allowedGeometry "footprint" , "body" .

@@ -1,0 +1,197 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix cdsh:   <https://digital_twin.org/campusDomain/shapes#> .
+
+# cdom 0.9.0 - checks of faults that need SPARQL (SHACL-SPARQL): not loaded in GraphDB, run
+# by the consistency report. They read all graphs (GRAPH ?g where the graph matters).
+
+cdsh:faultPrefixes
+    sh:declare [ sh:prefix "cdom" ; sh:namespace "https://digital_twin.org/campusDomain#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "bot"  ; sh:namespace "https://w3id.org/bot#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "opm"  ; sh:namespace "https://w3id.org/opm#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "dct"  ; sh:namespace "http://purl.org/dc/terms/"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] ,
+               [ sh:prefix "dcat" ; sh:namespace "http://www.w3.org/ns/dcat#"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .
+
+cdsh:HypothesisModeFitsCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultDetection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "Hypothesis {?mode} does not apply to {?c} (its modes are for other classes)."@en ;
+        sh:select """SELECT $this ?mode ?c WHERE {
+            $this cdom:faultOn ?c ; cdom:hasHypothesis/cdom:hypothesisMode ?mode .
+            FILTER NOT EXISTS { ?mode cdom:failureOf ?any . ?c a/rdfs:subClassOf* ?any }
+        }""" ;
+    ] .
+
+# The zone of a fault's component: the component if it is a zone, else the zone in its
+# current location state, else (a data point) the zone of the element carrying it.
+cdsh:ExplainedThroughInterfaceCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultDetection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "Explained by {?other}, but no interface between their zones is named (cdom:viaInterface) or the one named does not join them."@en ;
+        sh:select """SELECT $this ?other WHERE {
+            $this cdom:explainedBy ?other .
+            FILTER NOT EXISTS {
+                $this cdom:viaInterface ?i ; cdom:faultOn ?a .
+                ?other cdom:faultOn ?b .
+                { ?a a/rdfs:subClassOf* bot:Zone . BIND(?a AS ?za) }
+                UNION { ?a cdom:HasLocationProperty/opm:hasPropertyState ?sa .
+                        ?sa a opm:CurrentPropertyState ; cdom:isContainedIn ?za . }
+                UNION { ?ea cdom:HasMeasurementProperty ?a ; cdom:HasLocationProperty/opm:hasPropertyState ?sa .
+                        ?sa a opm:CurrentPropertyState ; cdom:isContainedIn ?za . }
+                { ?b a/rdfs:subClassOf* bot:Zone . BIND(?b AS ?zb) }
+                UNION { ?b cdom:HasLocationProperty/opm:hasPropertyState ?sb .
+                        ?sb a opm:CurrentPropertyState ; cdom:isContainedIn ?zb . }
+                UNION { ?eb cdom:HasMeasurementProperty ?b ; cdom:HasLocationProperty/opm:hasPropertyState ?sb .
+                        ?sb a opm:CurrentPropertyState ; cdom:isContainedIn ?zb . }
+                ?i bot:interfaceOf ?za , ?zb .
+            }
+        }""" ;
+    ] .
+
+cdsh:DetectionInItsGraphCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultDetection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "Detection not in its graph {?g}: its run's graph (cdom:runGraph) for a run on simulated series, else the main branch's edit graph."@en ;
+        sh:select """SELECT $this ?g WHERE {
+            $this prov:wasGeneratedBy ?run .
+            OPTIONAL { ?run cdom:runGraph ?rg }
+            OPTIONAL { ?main a cdom:MainBranch ; cdom:editGraph ?eg }
+            BIND (COALESCE(?rg, ?eg) AS ?g)
+            FILTER (BOUND(?g))
+            FILTER NOT EXISTS { GRAPH ?g { $this a cdom:FaultDetection } }
+        }""" ;
+    ] .
+
+cdsh:SimulatedDetectionsHaveRunGraphCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:DetectionRun ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "The run works on the hypothetical branch {?b}: its series are simulated, so its detections go to its own graph (cdom:runGraph), never to a branch."@en ;
+        sh:select """SELECT $this ?b WHERE {
+            $this cdom:onBranch ?b . ?b a cdom:HypotheticalBranch .
+            FILTER NOT EXISTS { $this cdom:runGraph ?g }
+        }""" ;
+    ] .
+
+cdsh:DetectionInsideStudyPeriodCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultDetection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "Detection window starting {?w}, outside its study's period ({?start} – {?end})."@en ;
+        sh:select """SELECT $this ?w ?start ?end WHERE {
+            $this cdom:windowStart ?w ; prov:wasGeneratedBy/cdom:ofStudy/dct:temporal ?p .
+            ?p dcat:startDate ?start .
+            OPTIONAL { ?p dcat:endDate ?end }
+            FILTER (?w < ?start || (BOUND(?end) && ?w > ?end))
+        }""" ;
+    ] .
+
+cdsh:RunPeriodOrderCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:DetectionRun ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "The run's data period ends ({?end}) before it starts ({?start})."@en ;
+        sh:select """SELECT $this ?start ?end WHERE {
+            $this dct:temporal ?p . ?p dcat:startDate ?start ; dcat:endDate ?end .
+            FILTER (?end < ?start)
+        }""" ;
+    ] .
+
+cdsh:RunModelInsideStudyPeriodCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:DetectionRun ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "The run used the model as of {?t}, outside its study's period ({?start} – {?end})."@en ;
+        sh:select """SELECT $this ?t ?start ?end WHERE {
+            $this cdom:modelAsOf ?t ; cdom:ofStudy/dct:temporal ?p .
+            ?p dcat:startDate ?start .
+            OPTIONAL { ?p dcat:endDate ?end }
+            FILTER (?t < ?start || (BOUND(?end) && ?t > ?end))
+        }""" ;
+    ] .
+
+cdsh:ModelNewerThanDataCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:DetectionRun ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "The run used the model as of {?t}, not the end of its data period ({?end}): the campus model may differ from the one in place when the data was measured. Fine for a deliberate \"what if\"."@en ;
+        sh:select """SELECT $this ?t ?end WHERE {
+            $this cdom:modelAsOf ?t ; dct:temporal/dcat:endDate ?end .
+            FILTER (?t != ?end)
+        }""" ;
+    ] .
+
+cdsh:DetectionInsideRunPeriodCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultDetection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "Detection window starting {?w}, outside the data period of its run ({?start} – {?end})."@en ;
+        sh:select """SELECT $this ?w ?start ?end WHERE {
+            $this cdom:windowStart ?w ; prov:wasGeneratedBy/dct:temporal ?p .
+            ?p dcat:startDate ?start ; dcat:endDate ?end .
+            FILTER (?w < ?start || ?w > ?end)
+        }""" ;
+    ] .
+
+cdsh:OneRetainedHypothesisCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultDetection ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "{?n} hypotheses of rank 1: a detection retains one."@en ;
+        sh:select """SELECT $this (COUNT(?h) AS ?n) WHERE {
+            $this cdom:hasHypothesis ?h . ?h cdom:hypothesisRank 1 .
+        } GROUP BY $this HAVING (COUNT(?h) > 1)""" ;
+    ] .
+
+cdsh:RankedHypothesesCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultDetection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "Several hypotheses and none of rank 1 (cdom:hypothesisRank): which one the detector retains is not said."@en ;
+        sh:select """SELECT $this WHERE {
+            $this cdom:hasHypothesis ?h1 , ?h2 . FILTER (?h1 != ?h2)
+            FILTER NOT EXISTS { $this cdom:hasHypothesis/cdom:hypothesisRank 1 }
+        } GROUP BY $this""" ;
+    ] .
+
+cdsh:FittedEndInsideWindowCheck
+    a sh:NodeShape ;
+    sh:targetClass cdom:FaultDetection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes cdsh:faultPrefixes ;
+        sh:message "The fitted end of the fault ({?e}) is before the detection's window starts ({?w})."@en ;
+        sh:select """SELECT $this ?e ?w WHERE {
+            $this cdom:fittedEnd ?e ; cdom:windowStart ?w .
+            FILTER (?e < ?w)
+        }""" ;
+    ] .

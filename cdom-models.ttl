@@ -1,0 +1,69 @@
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix qk:     <http://qudt.org/vocab/quantitykind/> .
+@prefix bot:    <https://w3id.org/bot#> .
+@prefix cdom:   <https://digital_twin.org/campusDomain#> .
+@prefix models: <https://digital_twin.org/campusDomain/models#> .
+
+# =============================================================================
+# cdom simulation models (cdom 0.8.0): the cards of the models a study can use.
+#
+# Reference data, like the operating profiles: load it into the data repository (a study's
+# cdom:usesModel must find the card there). A card says what the model is: what it is based
+# on, how it behaves, what it computes for which subjects, what it reads, its version, where
+# its documentation is. The documentation (cdom:modelDocumentation, a path in the
+# application's repository, served by GET /kg/models/{key}/doc) says why it holds: equations,
+# assumptions, defaults, validity.
+#
+# Add a model: a card here, a markdown file under docs/models/, and (if it runs in the API)
+# the code that runs it; a model that runs elsewhere gives its cdom:modelEndpoint.
+# =============================================================================
+
+models:ThermalRC
+    a cdom:SimulationModel ;
+    rdfs:label "Modèle thermique RC couplé (ISO 13790)"@fr , "Coupled RC thermal model (ISO 13790)"@en ;
+    dct:identifier "thermal-rc" ;
+    rdfs:comment """The rooms of the study's scope as coupled thermal networks (ISO 13790 simple
+        hourly method, an air node with its own capacity): air, surfaces and building mass per
+        room, linked to the outdoors, the ground and the neighbouring rooms; machines as heat
+        sources, cooling units as limited-capacity coolers, people as gains. It gives the
+        rooms' temperatures, cooling, CO₂ and the electricity of units and machines; it knows
+        nothing of a machine's own state (its temperature, its speed)."""@en ;
+    cdom:modelApproach cdom:PhysicsBased ;
+    cdom:modelBehaviour cdom:DeterministicWithStochasticInputs ;
+    cdom:modelAppliesTo bot:Space , cdom:Machine ;
+    cdom:hasModelOutput
+        [ a cdom:ModelOutput ; cdom:outputFor bot:Space ; cdom:outputQuantity qk:Temperature ;
+          rdfs:comment "air temperature (and what a probe in the room would read)"@en ] ,
+        [ a cdom:ModelOutput ; cdom:outputFor bot:Space ; cdom:outputQuantity qk:Power ;
+          rdfs:comment "cooling delivered and the cooling units' electricity"@en ] ,
+        [ a cdom:ModelOutput ; cdom:outputFor bot:Space ; cdom:outputQuantity qk:CO2Concentration ;
+          rdfs:comment "CO₂ from the occupants and the ventilation"@en ] ,
+        [ a cdom:ModelOutput ; cdom:outputFor cdom:Machine ; cdom:outputQuantity qk:Power ;
+          rdfs:comment "a machine's electricity (rated power × load) and a cooling unit's"@en ] ;
+    cdom:requiresKind
+        cdom:NetFloorArea , cdom:Height , cdom:OccupantCount , cdom:CoolingSetpoint , cdom:AirChangeRate ,
+        cdom:InternalGainDensity , cdom:InterfaceArea , cdom:InterfaceAzimuth , cdom:InterfaceTilt ,
+        cdom:ThermalTransmittance , cdom:GlazingAreaFraction , cdom:SolarHeatGainCoefficient , cdom:ShadingFactor ,
+        cdom:ArealHeatCapacity , cdom:SolarAbsorptance , cdom:RatedPower , cdom:CoolingCapacity ,
+        cdom:EnergyEfficiencyRatio , cdom:NominalAirFlow , cdom:NormalLoadFactor , cdom:HeatReleaseFraction ;
+    dct:references "ISO 13790:2008 (simple hourly method); EN 16798-1:2019 (comfort limits)" ;
+    cdom:modelDocumentation "docs/models/thermal_rc.md" ;
+    cdom:modelAvailable true .
+
+models:Chronos2
+    a cdom:SimulationModel ;
+    rdfs:label "Chronos-2 (prévision de séries)"@fr , "Chronos-2 (time-series forecasting)"@en ;
+    dct:identifier "chronos-2" ;
+    rdfs:comment """A pretrained time-series foundation model: forecasts a quantity from its own
+        history (and covariates), as quantiles. Planned for forecasting studies of the
+        campus's consumption; not runnable from a study yet."""@en ;
+    cdom:modelApproach cdom:DataDriven ;
+    cdom:modelBehaviour cdom:Probabilistic ;
+    cdom:modelAppliesTo bot:Space , cdom:Machine ;
+    cdom:hasModelOutput
+        [ a cdom:ModelOutput ; cdom:outputFor cdom:Machine ; cdom:outputQuantity qk:Power ] ,
+        [ a cdom:ModelOutput ; cdom:outputFor bot:Space ; cdom:outputQuantity qk:Power ] ;
+    cdom:modelDocumentation "docs/models/chronos2.md" ;
+    cdom:modelAvailable false .

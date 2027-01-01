@@ -1,0 +1,866 @@
+{
+  "mapping_id": "cdom-map",
+  "mapping_version": "0.4.2",
+  "extends": "base",
+  "kinds": {
+    "AboveGround": "HasStructuralProperty",
+    "AccessMode": "HasTechnicalProperty",
+    "AirChangeRate": "HasThermalBasedProperty",
+    "AreaPerOccupant": "HasOccupancyProperty",
+    "ArealHeatCapacity": "HasThermalBasedProperty",
+    "CampusCode": "HasID",
+    "CirculationSpace": "HasSpecialUseProperty",
+    "ClearDepth": "HasDimensionProperty",
+    "ClearHeight": "HasDimensionProperty",
+    "ClearWidth": "HasDimensionProperty",
+    "CoolingCapacity": "HasThermalBasedProperty",
+    "CoolingSetpoint": "HasThermalBasedProperty",
+    "EnergyEfficiencyRatio": "HasThermalBasedProperty",
+    "EntranceLevel": "HasAccessibilityProperty",
+    "FireExit": "HasSafetyProperty",
+    "FireResistanceDuration": "HasSafetyProperty",
+    "FireResistanceRating": "HasSafetyProperty",
+    "FirefightingLift": "HasSafetyProperty",
+    "FurnitureKind": "HasSpecialUseProperty",
+    "GlazingAreaFraction": "HasThermalBasedProperty",
+    "GrossFloorArea": "HasDimensionProperty",
+    "HeatReleaseFraction": "HasThermalBasedProperty",
+    "Height": "HasDimensionProperty",
+    "InternalGainDensity": "HasThermalBasedProperty",
+    "IsExternal": "HasStructuralProperty",
+    "LampType": "HasTechnicalProperty",
+    "LevelsServed": "HasAccessibilityProperty",
+    "LiftAvailable": "HasAccessibilityProperty",
+    "ListedHeritage": "HasMaintenanceProperty",
+    "LoadBearing": "HasStructuralProperty",
+    "LoadCapacity": "HasOccupancyProperty",
+    "Manufacturer": "HasTechnicalProperty",
+    "ModelReference": "HasTechnicalProperty",
+    "NetFloorArea": "HasDimensionProperty",
+    "NominalAirFlow": "HasThermalBasedProperty",
+    "NonSlipSurface": "HasSafetyProperty",
+    "NormalLoadFactor": "HasTechnicalProperty",
+    "NumberOfRisers": "HasDimensionProperty",
+    "NumberOfStoreys": "HasDimensionProperty",
+    "NumberOfTreads": "HasDimensionProperty",
+    "OccupantCount": "HasOccupancyProperty",
+    "OperationalStatus": "HasMaintenanceProperty",
+    "OutlineArea": "HasDimensionProperty",
+    "OutlinePerimeter": "HasDimensionProperty",
+    "ParapetHeight": "HasDimensionProperty",
+    "PersonCapacity": "HasOccupancyProperty",
+    "PitchAngle": "HasDimensionProperty",
+    "ProjectedArea": "HasDimensionProperty",
+    "PubliclyAccessible": "HasAccessibilityProperty",
+    "RelativeUncertainty": "HasTechnicalProperty",
+    "RequiredHeadroom": "HasSafetyProperty",
+    "ResidentGender": "HasSpecialUseProperty",
+    "RiserHeight": "HasDimensionProperty",
+    "RoofAccessible": "HasAccessibilityProperty",
+    "RoofType": "HasStructuralProperty",
+    "SelfClosing": "HasSafetyProperty",
+    "ShadingFactor": "HasThermalBasedProperty",
+    "SmokeStop": "HasSafetyProperty",
+    "SolarAbsorptance": "HasThermalBasedProperty",
+    "SolarHeatGainCoefficient": "HasThermalBasedProperty",
+    "SpecialUse": "HasSpecialUseProperty",
+    "TemperatureUncertainty": "HasTechnicalProperty",
+    "ThermalTransmittance": "HasThermalBasedProperty",
+    "TreadLength": "HasDimensionProperty",
+    "UsageDescription": "HasSpecialUseProperty",
+    "WheelchairAccessible": "HasAccessibilityProperty"
+  },
+  "by_pset_property": {
+    "Pset_BeamCommon|LoadBearing": {
+      "kind": "LoadBearing",
+      "access": "Restricted for users",
+      "datatype": "boolean"
+    },
+    "Pset_BeamCommon|Reference": {
+      "kind": "ModelReference",
+      "datatype": "string"
+    },
+    "Pset_BuildingCommon|BuildingID": {
+      "kind": "CampusCode",
+      "datatype": "string"
+    },
+    "Pset_BuildingCommon|GrossPlannedArea": {
+      "kind": "GrossFloorArea",
+      "datatype": "decimal",
+      "unit": "unit:M2"
+    },
+    "Pset_BuildingCommon|IsLandmarked": {
+      "kind": "ListedHeritage",
+      "datatype": "boolean"
+    },
+    "Pset_BuildingCommon|NetPlannedArea": {
+      "kind": "NetFloorArea",
+      "datatype": "decimal",
+      "unit": "unit:M2"
+    },
+    "Pset_BuildingCommon|NumberOfStoreys": {
+      "kind": "NumberOfStoreys",
+      "datatype": "integer"
+    },
+    "Pset_BuildingCommon|OccupancyType": {
+      "kind": "SpecialUse",
+      "datatype": "string",
+      "values": {
+        "Accueil": "Reception",
+        "Administratif": "Administrative",
+        "Administration": "Administrative",
+        "Administrative": "Administrative",
+        "Amphi": "Lecture hall",
+        "Amphithéâtre": "Lecture hall",
+        "Atelier": "Workshop",
+        "Bathroom": "Bathroom",
+        "Bedroom": "Bedroom",
+        "Bibliothèque": "Library",
+        "Bureau": "Office",
+        "Buvette": "Snack bar",
+        "Cafétéria": "Snack bar",
+        "Cage d'escalier": "Stairwell",
+        "Cantine": "Restaurant",
+        "Chambre": "Bedroom",
+        "Circulation": "Circulation",
+        "Classroom": "Classroom",
+        "Conference": "Conference",
+        "Conference room": "Conference room",
+        "Conférence": "Conference",
+        "Couloir": "Circulation",
+        "Cuisine": "Kitchen",
+        "Culte": "Worship",
+        "Dormitory": "Dormitory",
+        "Education": "Education",
+        "Enseignement": "Education",
+        "Examination room": "Examination room",
+        "Gaine d'ascenseur": "Lift shaft",
+        "Gaine technique": "Service shaft",
+        "Gymnase": "Sports",
+        "Healthcare": "Healthcare",
+        "Housing": "Housing",
+        "Infirmerie": "Healthcare",
+        "Infrastructure": "Infrastructure",
+        "Internat": "Dormitory",
+        "Kitchen": "Kitchen",
+        "Laboratoire": "Laboratory",
+        "Laboratory": "Laboratory",
+        "Lecture hall": "Lecture hall",
+        "Library": "Library",
+        "Lift shaft": "Lift shaft",
+        "Local": "Utility room",
+        "Local technique": "Technical",
+        "Logement": "Housing",
+        "Meeting room": "Meeting room",
+        "Médiathèque": "Library",
+        "Office": "Office",
+        "Placard": "Storage",
+        "Pédagogique": "Education",
+        "Rangement": "Storage",
+        "Reception": "Reception",
+        "Recherche": "Research",
+        "Research": "Research",
+        "Restaurant": "Restaurant",
+        "Résidence": "Dormitory",
+        "Salle d'enseignement": "Classroom",
+        "Salle d'examen": "Examination room",
+        "Salle d'étude": "Study room",
+        "Salle de TP": "Laboratory",
+        "Salle de classe": "Classroom",
+        "Salle de conférence": "Conference room",
+        "Salle de cours": "Classroom",
+        "Salle de réunion": "Meeting room",
+        "Salle du conseil": "Conference room",
+        "Sanitaires": "Bathroom",
+        "Santé": "Healthcare",
+        "Service": "Service",
+        "Service shaft": "Service shaft",
+        "Snack bar": "Snack bar",
+        "Sport": "Sports",
+        "Sports": "Sports",
+        "Stairwell": "Stairwell",
+        "Stockage": "Storage",
+        "Storage": "Storage",
+        "Study room": "Study room",
+        "Technical": "Technical",
+        "Technique": "Technical",
+        "Toilettes": "Bathroom",
+        "Utility room": "Utility room",
+        "WC": "Bathroom",
+        "Workshop": "Workshop",
+        "Worship": "Worship"
+      }
+    },
+    "Pset_BuildingStoreyCommon|AboveGround": {
+      "kind": "AboveGround",
+      "datatype": "boolean"
+    },
+    "Pset_BuildingStoreyCommon|EntranceLevel": {
+      "kind": "EntranceLevel",
+      "datatype": "boolean"
+    },
+    "Pset_BuildingStoreyCommon|GrossPlannedArea": {
+      "kind": "GrossFloorArea",
+      "datatype": "decimal",
+      "unit": "unit:M2"
+    },
+    "Pset_BuildingStoreyCommon|NetPlannedArea": {
+      "kind": "NetFloorArea",
+      "datatype": "decimal",
+      "unit": "unit:M2"
+    },
+    "Pset_ColumnCommon|LoadBearing": {
+      "kind": "LoadBearing",
+      "access": "Restricted for users",
+      "datatype": "boolean"
+    },
+    "Pset_ColumnCommon|Reference": {
+      "kind": "ModelReference",
+      "datatype": "string"
+    },
+    "Pset_DoorCommon|FireExit": {
+      "kind": "FireExit",
+      "datatype": "boolean"
+    },
+    "Pset_DoorCommon|FireRating": {
+      "kind": "FireResistanceRating",
+      "datatype": "string",
+      "derive": [
+        {
+          "kind": "FireResistanceDuration",
+          "take": "trailing_integer",
+          "datatype": "integer",
+          "unit": "unit:MIN"
+        }
+      ]
+    },
+    "Pset_DoorCommon|HandicapAccessible": {
+      "kind": "WheelchairAccessible",
+      "datatype": "boolean"
+    },
+    "Pset_DoorCommon|IsExternal": {
+      "kind": "IsExternal",
+      "datatype": "boolean"
+    },
+    "Pset_DoorCommon|Reference": {
+      "kind": "ModelReference",
+      "datatype": "string"
+    },
+    "Pset_DoorCommon|SelfClosing": {
+      "kind": "SelfClosing",
+      "datatype": "boolean"
+    },
+    "Pset_DoorCommon|SmokeStop": {
+      "kind": "SmokeStop",
+      "datatype": "boolean"
+    },
+    "Pset_EHTP_Ascenseur|NiveauxDesservis": {
+      "kind": "LevelsServed",
+      "datatype": "integer"
+    },
+    "Pset_EHTP_Batiment|Ascenseur": {
+      "kind": "LiftAvailable",
+      "datatype": "boolean"
+    },
+    "Pset_EHTP_Batiment|Capacite": {
+      "kind": "PersonCapacity",
+      "datatype": "integer"
+    },
+    "Pset_EHTP_Batiment|Etat": {
+      "kind": "OperationalStatus",
+      "datatype": "string",
+      "values": {
+        "En construction": "Under construction",
+        "En exploitation": "In operation",
+        "Hors exploitation": "Out of service",
+        "In operation": "In operation",
+        "Out of service": "Out of service",
+        "Under construction": "Under construction"
+      }
+    },
+    "Pset_EHTP_Batiment|Genre": {
+      "kind": "ResidentGender",
+      "datatype": "string",
+      "values": {
+        "Female": "Female",
+        "Femmes": "Female",
+        "Filles": "Female",
+        "Garcons": "Male",
+        "Garçons": "Male",
+        "Hommes": "Male",
+        "Male": "Male"
+      }
+    },
+    "Pset_EHTP_Batiment|ToitureAccessible": {
+      "kind": "RoofAccessible",
+      "datatype": "boolean"
+    },
+    "Pset_EHTP_Espace|Circulation": {
+      "kind": "CirculationSpace",
+      "datatype": "boolean"
+    },
+    "Pset_EHTP_Espace|Usage": {
+      "kind": "UsageDescription",
+      "datatype": "string"
+    },
+    "Pset_EHTP_Toiture|Accessible": {
+      "kind": "RoofAccessible",
+      "datatype": "boolean"
+    },
+    "Pset_EHTP_Toiture|HauteurAcrotere": {
+      "kind": "ParapetHeight",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_EHTP_Toiture|TypeToiture": {
+      "kind": "RoofType",
+      "datatype": "string",
+      "values": {
+        "FLAT_ROOF": "Flat terrace roof",
+        "Flat terrace roof": "Flat terrace roof",
+        "GABLE_ROOF": "Pitched roof",
+        "HIP_ROOF": "Pitched roof",
+        "Pitched roof": "Pitched roof",
+        "SHED_ROOF": "Pitched roof",
+        "Toiture inclinée": "Pitched roof",
+        "Toiture terrasse": "Flat terrace roof"
+      }
+    },
+    "Pset_FootingCommon|LoadBearing": {
+      "kind": "LoadBearing",
+      "access": "Restricted for users",
+      "datatype": "boolean"
+    },
+    "Pset_FootingCommon|Reference": {
+      "kind": "ModelReference",
+      "datatype": "string"
+    },
+    "Pset_ManufacturerTypeInformation|Manufacturer": {
+      "kind": "Manufacturer",
+      "datatype": "string"
+    },
+    "Pset_RailingCommon|Height": {
+      "kind": "Height",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_RailingCommon|IsExternal": {
+      "kind": "IsExternal",
+      "datatype": "boolean"
+    },
+    "Pset_RoofCommon|IsExternal": {
+      "kind": "IsExternal",
+      "datatype": "boolean"
+    },
+    "Pset_RoofCommon|ProjectedArea": {
+      "kind": "ProjectedArea",
+      "datatype": "decimal",
+      "unit": "unit:M2"
+    },
+    "Pset_SlabCommon|IsExternal": {
+      "kind": "IsExternal",
+      "datatype": "boolean"
+    },
+    "Pset_SlabCommon|LoadBearing": {
+      "kind": "LoadBearing",
+      "access": "Restricted for users",
+      "datatype": "boolean"
+    },
+    "Pset_SlabCommon|PitchAngle": {
+      "kind": "PitchAngle",
+      "datatype": "decimal",
+      "unit": "unit:DEG"
+    },
+    "Pset_SlabCommon|Reference": {
+      "kind": "ModelReference",
+      "datatype": "string"
+    },
+    "Pset_SpaceCommon|GrossPlannedArea": {
+      "kind": "GrossFloorArea",
+      "datatype": "decimal",
+      "unit": "unit:M2"
+    },
+    "Pset_SpaceCommon|HandicapAccessible": {
+      "kind": "WheelchairAccessible",
+      "datatype": "boolean"
+    },
+    "Pset_SpaceCommon|IsExternal": {
+      "kind": "IsExternal",
+      "datatype": "boolean"
+    },
+    "Pset_SpaceCommon|NetPlannedArea": {
+      "kind": "NetFloorArea",
+      "datatype": "decimal",
+      "unit": "unit:M2"
+    },
+    "Pset_SpaceCommon|PubliclyAccessible": {
+      "kind": "PubliclyAccessible",
+      "datatype": "boolean"
+    },
+    "Pset_SpaceCommon|Reference": {
+      "kind": "CampusCode",
+      "datatype": "string"
+    },
+    "Pset_SpaceOccupancyRequirements|AreaPerOccupant": {
+      "kind": "AreaPerOccupant",
+      "datatype": "decimal",
+      "unit": "unit:M2"
+    },
+    "Pset_SpaceOccupancyRequirements|MinimumHeadroom": {
+      "kind": "RequiredHeadroom",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_SpaceOccupancyRequirements|OccupancyNumber": {
+      "kind": "OccupantCount",
+      "datatype": "integer"
+    },
+    "Pset_SpaceOccupancyRequirements|OccupancyType": {
+      "kind": "SpecialUse",
+      "datatype": "string",
+      "values": {
+        "Accueil": "Reception",
+        "Administratif": "Administrative",
+        "Administration": "Administrative",
+        "Administrative": "Administrative",
+        "Amphi": "Lecture hall",
+        "Amphithéâtre": "Lecture hall",
+        "Atelier": "Workshop",
+        "Bathroom": "Bathroom",
+        "Bedroom": "Bedroom",
+        "Bibliothèque": "Library",
+        "Bureau": "Office",
+        "Buvette": "Snack bar",
+        "Cafétéria": "Snack bar",
+        "Cage d'escalier": "Stairwell",
+        "Cantine": "Restaurant",
+        "Chambre": "Bedroom",
+        "Circulation": "Circulation",
+        "Classroom": "Classroom",
+        "Conference": "Conference",
+        "Conference room": "Conference room",
+        "Conférence": "Conference",
+        "Couloir": "Circulation",
+        "Cuisine": "Kitchen",
+        "Culte": "Worship",
+        "Dormitory": "Dormitory",
+        "Education": "Education",
+        "Enseignement": "Education",
+        "Examination room": "Examination room",
+        "Gaine d'ascenseur": "Lift shaft",
+        "Gaine technique": "Service shaft",
+        "Gymnase": "Sports",
+        "Healthcare": "Healthcare",
+        "Housing": "Housing",
+        "Infirmerie": "Healthcare",
+        "Infrastructure": "Infrastructure",
+        "Internat": "Dormitory",
+        "Kitchen": "Kitchen",
+        "Laboratoire": "Laboratory",
+        "Laboratory": "Laboratory",
+        "Lecture hall": "Lecture hall",
+        "Library": "Library",
+        "Lift shaft": "Lift shaft",
+        "Local": "Utility room",
+        "Local technique": "Technical",
+        "Logement": "Housing",
+        "Meeting room": "Meeting room",
+        "Médiathèque": "Library",
+        "Office": "Office",
+        "Placard": "Storage",
+        "Pédagogique": "Education",
+        "Rangement": "Storage",
+        "Reception": "Reception",
+        "Recherche": "Research",
+        "Research": "Research",
+        "Restaurant": "Restaurant",
+        "Résidence": "Dormitory",
+        "Salle d'enseignement": "Classroom",
+        "Salle d'examen": "Examination room",
+        "Salle d'étude": "Study room",
+        "Salle de TP": "Laboratory",
+        "Salle de classe": "Classroom",
+        "Salle de conférence": "Conference room",
+        "Salle de cours": "Classroom",
+        "Salle de réunion": "Meeting room",
+        "Salle du conseil": "Conference room",
+        "Sanitaires": "Bathroom",
+        "Santé": "Healthcare",
+        "Service": "Service",
+        "Service shaft": "Service shaft",
+        "Snack bar": "Snack bar",
+        "Sport": "Sports",
+        "Sports": "Sports",
+        "Stairwell": "Stairwell",
+        "Stockage": "Storage",
+        "Storage": "Storage",
+        "Study room": "Study room",
+        "Technical": "Technical",
+        "Technique": "Technical",
+        "Toilettes": "Bathroom",
+        "Utility room": "Utility room",
+        "WC": "Bathroom",
+        "Workshop": "Workshop",
+        "Worship": "Worship"
+      }
+    },
+    "Pset_SpaceThermalRequirements|SpaceTemperatureSummerMax": {
+      "kind": "CoolingSetpoint",
+      "datatype": "decimal",
+      "unit": "unit:DEG_C"
+    },
+    "Pset_StairCommon|FireExit": {
+      "kind": "FireExit",
+      "datatype": "boolean"
+    },
+    "Pset_StairCommon|HandicapAccessible": {
+      "kind": "WheelchairAccessible",
+      "datatype": "boolean"
+    },
+    "Pset_StairCommon|HasNonSkidSurface": {
+      "kind": "NonSlipSurface",
+      "datatype": "boolean"
+    },
+    "Pset_StairCommon|IsExternal": {
+      "kind": "IsExternal",
+      "datatype": "boolean"
+    },
+    "Pset_StairCommon|NumberOfRiser": {
+      "kind": "NumberOfRisers",
+      "datatype": "integer"
+    },
+    "Pset_StairCommon|NumberOfTreads": {
+      "kind": "NumberOfTreads",
+      "datatype": "integer"
+    },
+    "Pset_StairCommon|RequiredHeadroom": {
+      "kind": "RequiredHeadroom",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_StairCommon|RiserHeight": {
+      "kind": "RiserHeight",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_StairCommon|TreadLength": {
+      "kind": "TreadLength",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_StairFlightCommon|FireExit": {
+      "kind": "FireExit",
+      "datatype": "boolean"
+    },
+    "Pset_StairFlightCommon|HandicapAccessible": {
+      "kind": "WheelchairAccessible",
+      "datatype": "boolean"
+    },
+    "Pset_StairFlightCommon|NumberOfRiser": {
+      "kind": "NumberOfRisers",
+      "datatype": "integer"
+    },
+    "Pset_StairFlightCommon|NumberOfTreads": {
+      "kind": "NumberOfTreads",
+      "datatype": "integer"
+    },
+    "Pset_StairFlightCommon|RiserHeight": {
+      "kind": "RiserHeight",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_StairFlightCommon|TreadLength": {
+      "kind": "TreadLength",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_TransportElementCommon|CapacityPeople": {
+      "kind": "PersonCapacity",
+      "datatype": "integer"
+    },
+    "Pset_TransportElementCommon|CapacityWeight": {
+      "kind": "LoadCapacity",
+      "datatype": "decimal",
+      "unit": "unit:KiloGM"
+    },
+    "Pset_TransportElementCommon|FireExit": {
+      "kind": "FireExit",
+      "datatype": "boolean"
+    },
+    "Pset_TransportElementCommon|Reference": {
+      "kind": "ModelReference",
+      "datatype": "string"
+    },
+    "Pset_TransportElementElevator|ClearDepth": {
+      "kind": "ClearDepth",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_TransportElementElevator|ClearHeight": {
+      "kind": "ClearHeight",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_TransportElementElevator|ClearWidth": {
+      "kind": "ClearWidth",
+      "datatype": "decimal",
+      "unit": "unit:M"
+    },
+    "Pset_TransportElementElevator|FireFightingLift": {
+      "kind": "FirefightingLift",
+      "datatype": "boolean"
+    },
+    "Pset_WallCommon|FireRating": {
+      "kind": "FireResistanceRating",
+      "datatype": "string",
+      "derive": [
+        {
+          "kind": "FireResistanceDuration",
+          "take": "trailing_integer",
+          "datatype": "integer",
+          "unit": "unit:MIN"
+        }
+      ]
+    },
+    "Pset_WallCommon|IsExternal": {
+      "kind": "IsExternal",
+      "datatype": "boolean"
+    },
+    "Pset_WallCommon|LoadBearing": {
+      "kind": "LoadBearing",
+      "access": "Restricted for users",
+      "datatype": "boolean"
+    },
+    "Pset_WallCommon|Reference": {
+      "kind": "ModelReference",
+      "datatype": "string"
+    },
+    "Pset_WallCommon|ThermalTransmittance": {
+      "kind": "ThermalTransmittance",
+      "datatype": "decimal",
+      "unit": "unit:W-PER-M2-K"
+    },
+    "Pset_WindowCommon|GlazingAreaFraction": {
+      "kind": "GlazingAreaFraction",
+      "datatype": "decimal",
+      "unit": "unit:UNITLESS"
+    },
+    "Pset_WindowCommon|IsExternal": {
+      "kind": "IsExternal",
+      "datatype": "boolean"
+    },
+    "Pset_WindowCommon|Reference": {
+      "kind": "ModelReference",
+      "datatype": "string"
+    },
+    "Pset_WindowCommon|ThermalTransmittance": {
+      "kind": "ThermalTransmittance",
+      "datatype": "decimal",
+      "unit": "unit:W-PER-M2-K"
+    },
+    "Qto_SpaceBaseQuantities|GrossFloorArea": {
+      "kind": "GrossFloorArea",
+      "datatype": "decimal",
+      "unit": "unit:M2"
+    },
+    "Qto_SpaceBaseQuantities|NetFloorArea": {
+      "kind": "NetFloorArea",
+      "datatype": "decimal",
+      "unit": "unit:M2"
+    }
+  },
+  "by_element": {
+    "IFCFURNISHINGELEMENT": {
+      "class": "Furniture",
+      "kind": "FurnitureKind",
+      "names": {
+        "Armoire": "Wardrobe",
+        "Banque d'accueil": "Reception desk",
+        "Bed": "Bed",
+        "Bureau": "Office desk",
+        "Bureau (meuble)": "Desk",
+        "Bureau enseignant": "Teacher desk",
+        "Bureau individuel": "Office desk",
+        "Bureau professeur": "Teacher desk",
+        "Chair": "Chair",
+        "Chaise": "Chair",
+        "Comptoir d'accueil": "Reception desk",
+        "Computer workstation": "Computer workstation",
+        "Desk": "Desk",
+        "Fauteuil": "Chair",
+        "Laboratory bench": "Laboratory bench",
+        "Lecture hall desk": "Lecture hall desk",
+        "Lit": "Bed",
+        "Meeting table": "Meeting table",
+        "Meuble de rangement": "Storage furniture",
+        "Office desk": "Office desk",
+        "Paillasse": "Laboratory bench",
+        "Paillasse de laboratoire": "Laboratory bench",
+        "Plan de travail": "Worktop",
+        "Poste de travail informatique": "Computer workstation",
+        "Poste informatique": "Computer workstation",
+        "Pupitre": "Lecture hall desk",
+        "Pupitre d'amphithéâtre": "Lecture hall desk",
+        "Rangée de sièges": "Seating row",
+        "Reception desk": "Reception desk",
+        "Restaurant table": "Restaurant table",
+        "Seating": "Seating",
+        "Seating row": "Seating row",
+        "Siège": "Chair",
+        "Sièges": "Seating",
+        "Storage furniture": "Storage furniture",
+        "Student table": "Student table",
+        "Table": "Table",
+        "Table d'étudiant": "Student table",
+        "Table de restaurant": "Restaurant table",
+        "Table de réunion": "Meeting table",
+        "Table étudiant": "Student table",
+        "Tableau": "Wall board",
+        "Tableau blanc": "Wall board",
+        "Tableau mural": "Wall board",
+        "Teacher desk": "Teacher desk",
+        "Wall board": "Wall board",
+        "Wardrobe": "Wardrobe",
+        "Worktop": "Worktop"
+      },
+      "predefined": {
+        "BED": "Bed",
+        "CHAIR": "Seating",
+        "DESK": "Desk",
+        "FILECABINET": "Storage furniture",
+        "SHELF": "Storage furniture",
+        "SOFA": "Seating",
+        "TABLE": "Table",
+        "TECHNICALCABINET": "Storage furniture"
+      }
+    },
+    "IFCFURNITURE": {
+      "class": "Furniture",
+      "kind": "FurnitureKind",
+      "names": {
+        "Armoire": "Wardrobe",
+        "Banque d'accueil": "Reception desk",
+        "Bed": "Bed",
+        "Bureau": "Office desk",
+        "Bureau (meuble)": "Desk",
+        "Bureau enseignant": "Teacher desk",
+        "Bureau individuel": "Office desk",
+        "Bureau professeur": "Teacher desk",
+        "Chair": "Chair",
+        "Chaise": "Chair",
+        "Comptoir d'accueil": "Reception desk",
+        "Computer workstation": "Computer workstation",
+        "Desk": "Desk",
+        "Fauteuil": "Chair",
+        "Laboratory bench": "Laboratory bench",
+        "Lecture hall desk": "Lecture hall desk",
+        "Lit": "Bed",
+        "Meeting table": "Meeting table",
+        "Meuble de rangement": "Storage furniture",
+        "Office desk": "Office desk",
+        "Paillasse": "Laboratory bench",
+        "Paillasse de laboratoire": "Laboratory bench",
+        "Plan de travail": "Worktop",
+        "Poste de travail informatique": "Computer workstation",
+        "Poste informatique": "Computer workstation",
+        "Pupitre": "Lecture hall desk",
+        "Pupitre d'amphithéâtre": "Lecture hall desk",
+        "Rangée de sièges": "Seating row",
+        "Reception desk": "Reception desk",
+        "Restaurant table": "Restaurant table",
+        "Seating": "Seating",
+        "Seating row": "Seating row",
+        "Siège": "Chair",
+        "Sièges": "Seating",
+        "Storage furniture": "Storage furniture",
+        "Student table": "Student table",
+        "Table": "Table",
+        "Table d'étudiant": "Student table",
+        "Table de restaurant": "Restaurant table",
+        "Table de réunion": "Meeting table",
+        "Table étudiant": "Student table",
+        "Tableau": "Wall board",
+        "Tableau blanc": "Wall board",
+        "Tableau mural": "Wall board",
+        "Teacher desk": "Teacher desk",
+        "Wall board": "Wall board",
+        "Wardrobe": "Wardrobe",
+        "Worktop": "Worktop"
+      },
+      "predefined": {
+        "BED": "Bed",
+        "CHAIR": "Seating",
+        "DESK": "Desk",
+        "FILECABINET": "Storage furniture",
+        "SHELF": "Storage furniture",
+        "SOFA": "Seating",
+        "TABLE": "Table",
+        "TECHNICALCABINET": "Storage furniture"
+      }
+    },
+    "IFCSYSTEMFURNITUREELEMENT": {
+      "class": "Furniture",
+      "kind": "FurnitureKind",
+      "names": {
+        "Armoire": "Wardrobe",
+        "Banque d'accueil": "Reception desk",
+        "Bed": "Bed",
+        "Bureau": "Office desk",
+        "Bureau (meuble)": "Desk",
+        "Bureau enseignant": "Teacher desk",
+        "Bureau individuel": "Office desk",
+        "Bureau professeur": "Teacher desk",
+        "Chair": "Chair",
+        "Chaise": "Chair",
+        "Comptoir d'accueil": "Reception desk",
+        "Computer workstation": "Computer workstation",
+        "Desk": "Desk",
+        "Fauteuil": "Chair",
+        "Laboratory bench": "Laboratory bench",
+        "Lecture hall desk": "Lecture hall desk",
+        "Lit": "Bed",
+        "Meeting table": "Meeting table",
+        "Meuble de rangement": "Storage furniture",
+        "Office desk": "Office desk",
+        "Paillasse": "Laboratory bench",
+        "Paillasse de laboratoire": "Laboratory bench",
+        "Plan de travail": "Worktop",
+        "Poste de travail informatique": "Computer workstation",
+        "Poste informatique": "Computer workstation",
+        "Pupitre": "Lecture hall desk",
+        "Pupitre d'amphithéâtre": "Lecture hall desk",
+        "Rangée de sièges": "Seating row",
+        "Reception desk": "Reception desk",
+        "Restaurant table": "Restaurant table",
+        "Seating": "Seating",
+        "Seating row": "Seating row",
+        "Siège": "Chair",
+        "Sièges": "Seating",
+        "Storage furniture": "Storage furniture",
+        "Student table": "Student table",
+        "Table": "Table",
+        "Table d'étudiant": "Student table",
+        "Table de restaurant": "Restaurant table",
+        "Table de réunion": "Meeting table",
+        "Table étudiant": "Student table",
+        "Tableau": "Wall board",
+        "Tableau blanc": "Wall board",
+        "Tableau mural": "Wall board",
+        "Teacher desk": "Teacher desk",
+        "Wall board": "Wall board",
+        "Wardrobe": "Wardrobe",
+        "Worktop": "Worktop"
+      },
+      "predefined": {
+        "BED": "Bed",
+        "CHAIR": "Seating",
+        "DESK": "Desk",
+        "FILECABINET": "Storage furniture",
+        "SHELF": "Storage furniture",
+        "SOFA": "Seating",
+        "TABLE": "Table",
+        "TECHNICALCABINET": "Storage furniture"
+      }
+    }
+  }
+}

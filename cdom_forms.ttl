@@ -1,0 +1,305 @@
+@prefix cdom: <https://digital_twin.org/campusDomain#> .
+@prefix bot:  <https://w3id.org/bot#> .
+@prefix beo:  <https://pi.pauwel.be/voc/buildingelement#> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# =============================================================================
+# cdom forms: what the editing forms suggest
+#
+# Load this file, cdom.ttl and cdom_shapes.ttl as plain triples into a schema graph listed
+# in KG_PUBLIC_SCHEMA_GRAPHS. The forms read from there:
+#   - help text           rdfs:comment of each kind (cdom.ttl)
+#   - allowed values       sh:in of the kind's shape (cdom_shapes.ttl)
+#   - bounds, pattern      sh:minInclusive / sh:maxInclusive / sh:pattern (cdom_shapes.ttl)
+#   - value labels         cdom:valueLabel (below): how an allowed value is shown
+#   - "Champs attendus"    cdom:expectedKind (below): kinds a class should have
+#
+# Loading cdom_shapes.ttl into a normal graph does not change validation: GraphDB only
+# validates with the shapes in its SHACL shape graph.
+# =============================================================================
+
+cdom:expectedKind
+    a owl:AnnotationProperty ;
+    rdfs:label "expected property kind"@en , "propriété attendue"@fr ;
+    rdfs:comment """A property kind components of this class should have. The editing form
+        lists the expected kinds of a component (from all its classes, inherited) and
+        offers to fill those that are missing. A suggestion, not a constraint: nothing is
+        refused when one is missing."""@en .
+
+cdom:valueLabel
+    a owl:AnnotationProperty ;
+    rdfs:label "value label"@en , "libellé de valeur"@fr ;
+    rdfs:comment """How the forms show one allowed value of a kind (the value stored stays the
+        one listed in the shapes' sh:in). Object: a node with cdom:forValue and rdfs:label."""@en .
+
+cdom:forValue
+    a owl:AnnotationProperty ;
+    rdfs:label "for value"@en , "pour la valeur"@fr .
+
+
+# -----------------------------------------------------------------------------
+# Expected kinds per class. Edit freely: the forms follow on the next catalogue load.
+# -----------------------------------------------------------------------------
+
+bot:Building cdom:expectedKind cdom:CampusCode , cdom:SpecialUse .
+
+bot:Space cdom:expectedKind cdom:CampusCode , cdom:SpecialUse , cdom:NumberOfVisitors .
+
+cdom:Furniture cdom:expectedKind cdom:Manufacturer .
+cdom:HVACElement cdom:expectedKind cdom:Manufacturer .
+sosa:Sensor cdom:expectedKind cdom:Manufacturer , cdom:ModelReference , cdom:SerialNumber .
+
+# Machines (0.3.0): what every machine should say, then what each family adds.
+cdom:Machine cdom:expectedKind cdom:MachineKind , cdom:Manufacturer , cdom:ModelReference ,
+    cdom:SerialNumber , cdom:CommissioningDate , cdom:AssignedOperatingProfile , cdom:OperationalStatus .
+cdom:RotatingMachine cdom:expectedKind cdom:RatedPower , cdom:RatedSpeed , cdom:InsulationClass ,
+    cdom:VibrationGroup , cdom:FoundationType .
+cdom:MachineTool cdom:expectedKind cdom:RatedPower .
+cdom:TestingMachine cdom:expectedKind cdom:RatedPower .
+cdom:ThermalMachine cdom:expectedKind cdom:RatedPower .
+cdom:ElectricalMachine cdom:expectedKind cdom:RatedPower .
+cdom:ITEquipment cdom:expectedKind cdom:RatedPower .
+cdom:StreetLight cdom:expectedKind cdom:LampType , cdom:ServiceArea .
+cdom:AccessBarrier cdom:expectedKind cdom:AccessMode , cdom:ServiceArea .
+cdom:MachineComponent cdom:expectedKind cdom:ComponentKind , cdom:Manufacturer , cdom:ModelReference ,
+    cdom:CommissioningDate .
+
+
+# -----------------------------------------------------------------------------
+# French labels of the special uses listed in cdom_shapes.ttl (cdsh:SpecialUseShape).
+# -----------------------------------------------------------------------------
+
+cdom:SpecialUse cdom:valueLabel
+    [ cdom:forValue "Administrative" ;   rdfs:label "Administration"@fr , "Administrative"@en ] ,
+    [ cdom:forValue "Dormitory" ;        rdfs:label "Internat"@fr , "Dormitory"@en ] ,
+    [ cdom:forValue "Healthcare" ;       rdfs:label "Santé"@fr , "Healthcare"@en ] ,
+    [ cdom:forValue "Sports" ;           rdfs:label "Sport"@fr , "Sports"@en ] ,
+    [ cdom:forValue "Education" ;        rdfs:label "Enseignement"@fr , "Education"@en ] ,
+    [ cdom:forValue "Research" ;         rdfs:label "Recherche"@fr , "Research"@en ] ,
+    [ cdom:forValue "Library" ;          rdfs:label "Bibliothèque"@fr , "Library"@en ] ,
+    [ cdom:forValue "Restaurant" ;       rdfs:label "Restauration"@fr , "Restaurant"@en ] ,
+    [ cdom:forValue "Technical" ;        rdfs:label "Technique"@fr , "Technical"@en ] ,
+    [ cdom:forValue "Classroom" ;        rdfs:label "Salle de cours"@fr , "Classroom"@en ] ,
+    [ cdom:forValue "Lecture hall" ;     rdfs:label "Amphithéâtre"@fr , "Lecture hall"@en ] ,
+    [ cdom:forValue "Laboratory" ;       rdfs:label "Laboratoire"@fr , "Laboratory"@en ] ,
+    [ cdom:forValue "Office" ;           rdfs:label "Bureau"@fr , "Office"@en ] ,
+    [ cdom:forValue "Meeting room" ;     rdfs:label "Salle de réunion"@fr , "Meeting room"@en ] ,
+    [ cdom:forValue "Conference room" ;  rdfs:label "Salle de conférence"@fr , "Conference room"@en ] ,
+    [ cdom:forValue "Kitchen" ;          rdfs:label "Cuisine"@fr , "Kitchen"@en ] ,
+    [ cdom:forValue "Bathroom" ;         rdfs:label "Sanitaires"@fr , "Bathroom"@en ] ,
+    [ cdom:forValue "Storage" ;          rdfs:label "Stockage"@fr , "Storage"@en ] ,
+    [ cdom:forValue "Study room" ;       rdfs:label "Salle d'étude"@fr , "Study room"@en ] .
+
+
+# -----------------------------------------------------------------------------
+# French labels of the machine lists in cdom_shapes.ttl (section 8).
+# -----------------------------------------------------------------------------
+
+cdom:MachineKind cdom:valueLabel
+    [ cdom:forValue "Electric motor" ;            rdfs:label "Moteur électrique"@fr , "Electric motor"@en ] ,
+    [ cdom:forValue "Pump" ;                      rdfs:label "Pompe"@fr , "Pump"@en ] ,
+    [ cdom:forValue "Fan" ;                       rdfs:label "Ventilateur"@fr , "Fan"@en ] ,
+    [ cdom:forValue "Compressor" ;                rdfs:label "Compresseur"@fr , "Compressor"@en ] ,
+    [ cdom:forValue "Gearbox" ;                   rdfs:label "Réducteur"@fr , "Gearbox"@en ] ,
+    [ cdom:forValue "Lathe" ;                     rdfs:label "Tour"@fr , "Lathe"@en ] ,
+    [ cdom:forValue "Milling machine" ;           rdfs:label "Fraiseuse"@fr , "Milling machine"@en ] ,
+    [ cdom:forValue "Drill press" ;               rdfs:label "Perceuse à colonne"@fr , "Drill press"@en ] ,
+    [ cdom:forValue "Grinder" ;                   rdfs:label "Rectifieuse"@fr , "Grinder"@en ] ,
+    [ cdom:forValue "Saw" ;                       rdfs:label "Scie"@fr , "Saw"@en ] ,
+    [ cdom:forValue "Universal testing machine" ; rdfs:label "Machine d'essai universelle"@fr , "Universal testing machine"@en ] ,
+    [ cdom:forValue "Compression press" ;         rdfs:label "Presse de compression"@fr , "Compression press"@en ] ,
+    [ cdom:forValue "Test bench" ;                rdfs:label "Banc d'essai"@fr , "Test bench"@en ] ,
+    [ cdom:forValue "Climatic chamber" ;          rdfs:label "Enceinte climatique"@fr , "Climatic chamber"@en ] ,
+    [ cdom:forValue "Oven" ;                      rdfs:label "Étuve"@fr , "Oven"@en ] ,
+    [ cdom:forValue "Chiller" ;                   rdfs:label "Groupe froid"@fr , "Chiller"@en ] ,
+    [ cdom:forValue "Heat pump" ;                 rdfs:label "Pompe à chaleur"@fr , "Heat pump"@en ] ,
+    [ cdom:forValue "Boiler" ;                    rdfs:label "Chaudière"@fr , "Boiler"@en ] ,
+    [ cdom:forValue "Air-conditioning unit" ;     rdfs:label "Climatiseur"@fr , "Air-conditioning unit"@en ] ,
+    [ cdom:forValue "Transformer" ;               rdfs:label "Transformateur"@fr , "Transformer"@en ] ,
+    [ cdom:forValue "Generator" ;                 rdfs:label "Groupe électrogène"@fr , "Generator"@en ] ,
+    [ cdom:forValue "UPS" ;                       rdfs:label "Onduleur"@fr , "UPS"@en ] ,
+    [ cdom:forValue "Battery bank" ;              rdfs:label "Parc de batteries"@fr , "Battery bank"@en ] ,
+    [ cdom:forValue "Switchboard" ;               rdfs:label "Tableau électrique"@fr , "Switchboard"@en ] ,
+    [ cdom:forValue "Server rack" ;               rdfs:label "Baie serveur"@fr , "Server rack"@en ] ,
+    [ cdom:forValue "Network cabinet" ;           rdfs:label "Armoire réseau"@fr , "Network cabinet"@en ] ,
+    [ cdom:forValue "Other" ;                     rdfs:label "Autre"@fr , "Other"@en ] .
+
+cdom:ComponentKind cdom:valueLabel
+    [ cdom:forValue "Bearing" ;          rdfs:label "Roulement"@fr , "Bearing"@en ] ,
+    [ cdom:forValue "Seal" ;             rdfs:label "Joint"@fr , "Seal"@en ] ,
+    [ cdom:forValue "Filter" ;           rdfs:label "Filtre"@fr , "Filter"@en ] ,
+    [ cdom:forValue "Belt" ;             rdfs:label "Courroie"@fr , "Belt"@en ] ,
+    [ cdom:forValue "Coupling" ;         rdfs:label "Accouplement"@fr , "Coupling"@en ] ,
+    [ cdom:forValue "Gear" ;             rdfs:label "Engrenage"@fr , "Gear"@en ] ,
+    [ cdom:forValue "Valve" ;            rdfs:label "Vanne"@fr , "Valve"@en ] ,
+    [ cdom:forValue "Spindle" ;          rdfs:label "Broche"@fr , "Spindle"@en ] ,
+    [ cdom:forValue "Impeller" ;         rdfs:label "Roue"@fr , "Impeller"@en ] ,
+    [ cdom:forValue "Hydraulic unit" ;   rdfs:label "Centrale hydraulique"@fr , "Hydraulic unit"@en ] ,
+    [ cdom:forValue "Accumulator" ;      rdfs:label "Accumulateur"@fr , "Accumulator"@en ] ,
+    [ cdom:forValue "Brake" ;            rdfs:label "Frein"@fr , "Brake"@en ] ,
+    [ cdom:forValue "Heating element" ;  rdfs:label "Résistance chauffante"@fr , "Heating element"@en ] ,
+    [ cdom:forValue "Other" ;            rdfs:label "Autre"@fr , "Other"@en ] .
+
+cdom:InsulationClass cdom:valueLabel
+    [ cdom:forValue "A" ; rdfs:label "A (105 °C)"@fr , "A (105 °C)"@en ] ,
+    [ cdom:forValue "E" ; rdfs:label "E (120 °C)"@fr , "E (120 °C)"@en ] ,
+    [ cdom:forValue "B" ; rdfs:label "B (130 °C)"@fr , "B (130 °C)"@en ] ,
+    [ cdom:forValue "F" ; rdfs:label "F (155 °C)"@fr , "F (155 °C)"@en ] ,
+    [ cdom:forValue "H" ; rdfs:label "H (180 °C)"@fr , "H (180 °C)"@en ] .
+
+cdom:VibrationGroup cdom:valueLabel
+    [ cdom:forValue "Group 1" ; rdfs:label "Groupe 1 (300 kW – 50 MW)"@fr , "Group 1 (300 kW – 50 MW)"@en ] ,
+    [ cdom:forValue "Group 2" ; rdfs:label "Groupe 2 (15 – 300 kW)"@fr , "Group 2 (15 – 300 kW)"@en ] .
+
+cdom:FoundationType cdom:valueLabel
+    [ cdom:forValue "rigid" ;    rdfs:label "Rigide"@fr , "Rigid"@en ] ,
+    [ cdom:forValue "flexible" ; rdfs:label "Souple"@fr , "Flexible"@en ] .
+
+
+# =============================================================================
+# Where a class may be added (cdom 0.3.1), read by the API's rules engine (cdom_rules) and
+# the editor's "add to this zone" wizard.
+#
+#   <class> cdom:allowedIn [ cdom:viaRelation <relation> ; cdom:parentClass <class> ;
+#                            cdom:mandatory true (optional) ] .
+#
+# relation: cdom:isContainedIn (zone), cdom:isHostedByElement (mounted on an element),
+#           cdom:isPartOfElement (part of an assembly), bot:containsZone (a zone under a zone).
+# A class uses the declarations of its nearest declared ancestor; a class with none can't
+# be added from the app. A new element must use at least one allowed relation, every
+# relation it uses must be allowed, and mandatory relations must be present.
+#
+#   <class> cdom:allowedGeometry "body" , "location" … : geometry roles the editor offers.
+#   ("terrain", defined in cdom.ttl 0.5.0, is not offered either: a terrain model is written
+#   by the integration chain, never drawn in the editor.)
+#   ("as_built" and "appearance", defined in cdom.ttl 0.4.1, are not offered: the app does
+#   not add scans or splats yet.) Zones of the model (site, buildings, storeys, rooms) declare no roles, so they accept every role.
+# =============================================================================
+
+cdom:allowedIn
+    a owl:AnnotationProperty ;
+    rdfs:label "allowed in"@en , "peut être ajouté dans"@fr ;
+    rdfs:comment "Where components of this class may be added: a relation and a parent class."@en .
+cdom:viaRelation
+    a owl:AnnotationProperty ;
+    rdfs:label "via relation"@en , "par la relation"@fr .
+cdom:parentClass
+    a owl:AnnotationProperty ;
+    rdfs:label "parent class"@en , "classe parente"@fr .
+cdom:mandatory
+    a owl:AnnotationProperty ;
+    rdfs:label "mandatory"@en , "obligatoire"@fr ;
+    rdfs:comment "true: a new component of this class must use this relation."@en .
+cdom:allowedGeometry
+    a owl:AnnotationProperty ;
+    rdfs:label "allowed geometry role"@en , "rôle de géométrie possible"@fr ;
+    rdfs:comment "A geometry role (cdom:geometryRole) the editor may draw for this class."@en .
+
+cdom:Machine
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Space ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:ParkingArea ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:Vegetation ] ,
+        [ cdom:viaRelation cdom:isPartOfElement ; cdom:parentClass cdom:Machine ] ;
+    cdom:allowedGeometry "body" , "location" , "footprint" .
+
+cdom:MachineComponent
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:isPartOfElement ; cdom:parentClass cdom:Machine ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:isPartOfElement ; cdom:parentClass cdom:MachineComponent ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Space ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:ParkingArea ] ;
+    cdom:allowedGeometry "body" , "location" .
+
+sosa:Sensor
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Space ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Storey ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:ParkingArea ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:Vegetation ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:SportsField ] ,
+        [ cdom:viaRelation cdom:isHostedByElement ; cdom:parentClass bot:Element ] ;
+    cdom:allowedGeometry "location" , "body" , "influence" .
+
+sosa:Actuator
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Space ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Storey ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:SportsField ] ,
+        [ cdom:viaRelation cdom:isHostedByElement ; cdom:parentClass bot:Element ] ;
+    cdom:allowedGeometry "location" , "body" .
+
+cdom:Furniture
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Space ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:SportsField ] ,
+        [ cdom:viaRelation cdom:isHostedByElement ; cdom:parentClass cdom:Furniture ] ;
+    cdom:allowedGeometry "body" , "location" , "footprint" .
+
+cdom:HVACElement
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Space ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Storey ] ,
+        [ cdom:viaRelation cdom:isHostedByElement ; cdom:parentClass beo:BuildingElement ] ,
+        [ cdom:viaRelation cdom:isPartOfElement ; cdom:parentClass cdom:HVACElement ] ;
+    cdom:allowedGeometry "body" , "axis" , "location" .
+
+beo:BuildingElement
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Storey ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Space ] ,
+        [ cdom:viaRelation cdom:isPartOfElement ; cdom:parentClass beo:BuildingElement ] ;
+    cdom:allowedGeometry "body" , "axis" , "footprint" .
+
+cdom:Vegetation
+    cdom:allowedIn [ cdom:viaRelation bot:containsZone ; cdom:parentClass bot:Site ; cdom:mandatory true ] ;
+    cdom:allowedGeometry "outline" .
+
+cdom:ParkingArea
+    cdom:allowedIn [ cdom:viaRelation bot:containsZone ; cdom:parentClass bot:Site ; cdom:mandatory true ] ;
+    cdom:allowedGeometry "outline" .
+
+cdom:SportsField
+    cdom:allowedIn [ cdom:viaRelation bot:containsZone ; cdom:parentClass bot:Site ; cdom:mandatory true ] ;
+    cdom:allowedGeometry "outline" .
+
+# --- outdoor equipment (0.4.0), imported from GIS layers or drawn in the editor ----------
+# A street light stands on the site or in an outdoor zone, or on a wall; a barrier stands on
+# the site or at the edge of a car park. A light is a point ("location"), its lit area an
+# "influence" polygon; a barrier is an "axis" line from its post to the tip of its arm
+# ("location" when only the post is known).
+
+cdom:LightingEquipment
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Site ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:ParkingArea ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:SportsField ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:Vegetation ] ,
+        [ cdom:viaRelation cdom:isHostedByElement ; cdom:parentClass beo:BuildingElement ] ;
+    cdom:allowedGeometry "location" , "body" , "influence" .
+
+cdom:AccessControlEquipment
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass bot:Site ] ,
+        [ cdom:viaRelation cdom:isContainedIn ; cdom:parentClass cdom:ParkingArea ] ;
+    cdom:allowedGeometry "axis" , "location" , "body" .
+
+
+# --- reality captures (0.4.1) ------------------------------------------------------------
+# A 360° panorama is a record, not a component: it is never added through the element wizard.
+# Its one relation is cdom:capturedIn (a direct link to the zone where the camera stood, not a
+# cdom:HostingLocation state); the API's panorama operations check it against these rules.
+# Its position and heading are drawn in the editor and kept in gis.capture.
+
+cdom:Panorama360
+    cdom:allowedIn
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass bot:Space ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass bot:Storey ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass bot:Site ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass cdom:ParkingArea ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass cdom:SportsField ; cdom:mandatory true ] ,
+        [ cdom:viaRelation cdom:capturedIn ; cdom:parentClass cdom:Vegetation ; cdom:mandatory true ] ;
+    cdom:allowedGeometry "location" .
